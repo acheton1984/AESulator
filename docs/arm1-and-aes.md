@@ -46,7 +46,7 @@ A tick, in this document, is one cycle of the 20 MHz crystal (50 ns). A sequenti
 Each instruction's cost in cycles is as SW p.32 gives it, except for the two costs in "Where the ARM1 differed from the manuals", below:
 
 - An instruction whose condition fails costs 1S (SW p.32).
-- LDM of n registers costs (n+1)S + 1N (SW85 p.21).
+- LDM of n registers costs (n+1)S + 1N (SW85 p.21), but an LDM of one register costs as one of two, 3S + 1N.
 - A data-processing instruction that shifts by a register costs one S cycle more than SW p.32 gives.
 - An LDR or STR whose offset is shifted by a register costs 1S more than one that is not (SW85 p.21; SW p.32).
 
@@ -74,6 +74,7 @@ Besides the bugs above (DS87 section 13.3):
 | Behaviour | The manual | Measured on the real AES | Shown by |
 |---|---|---|---|
 | LDM of n registers | (n+1)S (SW p.32) | 3n + 9 ticks of the crystal: (n+1)S + 1N, as SW85 p.21 gives | tests 2 and 13 |
+| LDM of one register | 2S + 1N (SW85 p.21) | 15 ticks, one S cycle more, the cost of two registers | tests 21, 28 and 29 |
 | A data-processing instruction that shifts by a register | one S cycle more than with no shift, 6 ticks in all (SW p.32) | 9 ticks: one S cycle more again | test 2 |
 | The carry out of ROR by a register holding a multiple of 32 | 0 (SW p.18, SW85 p.12; DS87 section 13.2 lists it as an ARM1 bug) | bit 31 | test 5 Q2, test 9 |
 
@@ -102,6 +103,8 @@ The board refreshes its RAM once every 192 ticks (9.6 µs), and the ARM1's clock
 
 RAM works in blocks of 32 words. A sequential RAM cycle costs as much as a non-sequential one when the cycle before it was at a block's last word.
 
+A refresh that falls due during the internal cycle after a load into the PC starts under that cycle, so before the jump's fetch it costs only 6 ticks.
+
 #### ROM and Tube timing
 
 Only RAM has fast sequential cycles. Every ROM or Tube cycle costs a non-sequential cycle plus a wait: 24 ticks (1.2 µs) for the ROM and 6 ticks (0.3 µs) for the Tube. The ARM1 does not wait for the host's 2 MHz clock: no host clock reaches its side of the Tube.
@@ -124,7 +127,7 @@ The BBC BASIC benchmark ClockSp 2.01 gave a Combined Average of 35.71 on the rea
 
 ## Part 2: what is not known, and what AESulator does
 
-AESulator follows Part 1. Where something about the real machine is not known, AESulator makes a choice. Where the documents conflict or say nothing, that choice is a named switch with a default. Three are settings in Beebium: `rom`, `ram` and `abort` (see [the user guide](user-guide.md)). `abort` is an aid for programmers, not a guess about the board: `off`, the default, matches the board, which never aborts; `strict` aborts any access outside the RAM, the Tube's registers and the ROM once a program has entered user mode. Bugs 3 and 5 cannot occur either way. The rest are fields of `ArmOptions` in `acorn-aes-coprocessor/ArmCore.hpp` and `AesOptions` in `AesOptions.hpp`, and change by editing a default and rebuilding. A few smaller choices have no switch, because no real alternative is known yet. Where the real AES settled a behaviour that had been a switch, it is now plain code. Each item says what is not known, or, where Part 1 gives the circuit's or the manuals' answer, what was not tested. Each item's evidence is in Part 3, under its B number.
+AESulator follows Part 1. Where something about the real machine is not known, AESulator makes a choice. Where the documents conflict or say nothing, that choice is a named switch with a default. Three are settings in Beebium: `rom`, `ram` and `abort` (see [the user guide](user-guide.md)). `abort` is an aid for programmers, not a guess about the board: `off`, the default, matches the board, which never aborts; `strict` aborts any access outside the RAM, the Tube's registers and the ROM once a program has entered user mode. Bugs 3 and 5 cannot occur either way. The rest are fields of `ArmOptions` in `acorn-aes-coprocessor/ArmCore.hpp` and `AesOptions` in `AesOptions.hpp`, and change by editing a default and rebuilding. A few smaller choices have no switch, because no real alternative is known yet. Where the real AES settled a behaviour that had been a switch, it is now plain code, and the item says so; twelve became plain code in 2.2.0, once both board runs had settled them. Each item says what is not known, or, where Part 1 gives the circuit's or the manuals' answer, what was not tested. Each item's evidence is in Part 3, under its B number.
 
 ### Behaviours
 
@@ -138,19 +141,19 @@ AESulator follows Part 1. Where something about the real machine is not known, A
 
 #### B3. Bit 7 of a register shift
 
-**Not known:** what an instruction with a 1 in bit 7 of its register-shift field does. The real AES did not trap on it. **AESulator:** runs it as an ordinary register shift. **Switch:** `enc_a_bit7`, default ignored.
+**Settled by the real AES:** an instruction with a 1 in bit 7 of its register-shift field is an ordinary register shift, with bit 7 ignored; it did not trap, in six forms. **AESulator:** the same. **No switch** (it was `enc_a_bit7`).
 
 #### B4. LDM of the user registers from a privileged mode
 
-**Not known:** what the ARM1 does with this ARM2 form. In the one case run on the real AES, the user register was not loaded, so AESulator may not match. **AESulator:** loads the user registers. **Switch:** `ldm_user_bank`, default on.
+**Settled by the real AES:** `LDM ...^` without the PC, in a privileged mode, loads the registers of the mode it runs in, as if there were no `^`; the user registers are untouched. **AESulator:** does the same. **No switch** (it was `ldm_user_bank`); AESulator loaded the user registers, as the ARM2 does, up to 2.1.0.
 
 #### B5. Which bank an LDM of the PC with `^` writes back to
 
-**Not known:** which bank's R13 `LDMFD R13!,{PC}^` writes back to when the mode changes. In the one case run on the real AES, SVC R13 was written back and user R13 left alone, but that run never changed mode, so it does not decide the rule. **AESulator:** writes back to user R13, as the ARM2's datasheet describes the ARM1 bug. **Switch:** `ldm_pc_wb`, default user bank.
+**Settled by the real AES:** `LDMFD R13!,{PC}^` writes back to R13 of the mode it runs in, even when the word it loads selects another mode; the user's R13 and the new mode's are untouched. It did the same each time. **AESulator:** does the same. **No switch** (it was `ldm_pc_wb`); AESulator wrote back to user R13, as the ARM2's datasheet describes the ARM1 bug, up to 2.1.0.
 
 #### B6. The register banks just after a mode change
 
-**Not known:** which bank the instruction just after a mode change reads and writes. In the one case run on the real AES, both such reads gave what looks like the two banks' values ORed together. **AESulator:** reads its first-cycle registers from the old bank and writes to the new one; it never ORs them. **Switch:** `mode_delay`, default reads old, writes new.
+**Settled by the real AES:** in the instruction just after a mode change, a read of a banked register, such as R13, gives the old and new modes' registers ORed together, and the new mode's register is left holding that value; a write goes to the new mode's register only. **Not tested:** a read after that instruction's first cycle. **AESulator:** does the same, for reads in the first cycle; later reads see the new bank. **No switch** (it was `mode_delay`); AESulator read from the old bank and wrote to the new up to 2.1.0.
 
 #### B7. A read of a missing RAM bank
 
@@ -158,11 +161,11 @@ AESulator follows Part 1. Where something about the real machine is not known, A
 
 #### B8. The read at &2000000
 
-**Not known:** whether the real AES always reads `&00` there, as a byte and as a word. **AESulator:** returns `&FFFFFFFF`, with no abort, so the one read made on the real AES, `&00`, is a known difference. **Switch:** `region10_read`, default nothing answers.
+**Not known for certain:** why. On the real AES, every read there gave the word two after the load, the ARM's latest fetch, or that word's byte for a byte read, with no abort: the data bus keeps the last word it carried. **AESulator:** returns the bus's last word, with no abort. **No switch** for the read (it was `region10_read`); AESulator gave `&FFFFFFFF` up to 2.1.0. A write there is lost: **Switch:** `region10_write`.
 
 #### B9. ROR by a register holding 64 or more
 
-**Not tested:** multiples of 32 above 32 were measured at 64 and 96 only, with one value each; higher ones were not tried. **AESulator:** bit 31 at every multiple of 32, and 0 at every other amount above 31. **Switch:** `ror_reg_carry`, default the real AES's rule.
+**Settled by the real AES:** bit 31 at every multiple of 32 tried, up to 224 and at `&120`, and 0 at every other amount above 31. **AESulator:** the same. **No switch** (it was `ror_reg_carry`).
 
 #### B10. RAM contents at power-on
 
@@ -172,23 +175,25 @@ AESulator follows Part 1. Where something about the real machine is not known, A
 
 #### B11. Which of an LDM's cycles is the non-sequential one
 
-**Not known:** where the N cycle falls; only the total is measured. **AESulator:** makes the first data cycle non-sequential, adds an internal cycle after the last word, and makes the next fetch sequential. No switch.
+**Not known:** where the N cycle falls. The real AES showed an internal cycle at the end, not a non-sequential fetch, and an extra S cycle when only one register is loaded; which cycle that is, is not known. **AESulator:** makes the first data cycle non-sequential, adds an internal cycle after the last word, and makes the next fetch sequential; for one register it adds a second internal cycle. No switch for the shape, nor for the extra cycle (it was `time_ldm_single`); AESulator costed one register as the manuals do up to 2.1.0.
 
 #### B12. Why a shift by a register costs one cycle more
 
-**Not known:** whether the fetch after it is non-sequential or there is a second internal cycle. **AESulator:** makes the fetch after it non-sequential. **Switch:** `time_reg_shift_next`, default the non-sequential fetch.
+**Settled by the real AES:** the fetch after it is non-sequential, not a second internal cycle followed by a sequential fetch; the cost does not depend on the shift amount. **AESulator:** makes the fetch after it non-sequential. **No switch** (it was `time_reg_shift_next`).
 
 #### B13. The refresh period and the refresh cost
 
-**Not tested:** each figure alone. Both come from the circuit; the real AES's loops confirm only their ratio. **AESulator:** 192 ticks and 9 ticks. **Switches:** `time_refresh_period` and `time_refresh_cost`.
+**Not tested:** each figure alone. Both come from the circuit; the real AES's loops confirm their ratio to 0.07%. A refresh that falls due during the internal cycle after a load into the PC costs 6 ticks before the jump's fetch, as the circuit allows and the real AES showed. **Not known:** whether other internal cycles allow it too; a register shift's does not. **AESulator:** 192 ticks and 9 ticks, and 6 after a load into the PC. **Switches:** `time_refresh_period`, `time_refresh_cost`, and `time_refresh_internal`, default 6 after a load into the PC; the other choice holds the refresh back, as AESulator did up to 2.1.0.
 
 #### B14. The block break
 
-**Not tested:** cycles other than data and a plain fetch, the two the real AES showed it for. **AESulator:** charges it on a sequential RAM cycle after a block's last word. **Switch:** `time_block_break`; the other choice is the older rule, a break when the cycle's own address starts a block.
+**Not tested:** cycles other than data and a plain fetch, the two the real AES showed it for, twice; the older rule is ruled out. **AESulator:** charges it on a sequential RAM cycle after a block's last word. **No switch** (it was `time_block_break`).
 
 #### B15. A code fetch from the ROM, and a write to the Tube
 
-**Not tested:** neither was timed on the real AES; Part 1's costs for them come from the circuit, which leaves open whether a ROM or Tube cycle starts as a non-sequential or a sequential one. **AESulator:** the same as a load: a non-sequential cycle plus a wait of 8 cycles of the board's 6.67 MHz clock, 24 ticks (1.2 µs), for the ROM and 2, 6 ticks (0.3 µs), for the Tube, with no wait for the host's clock. **Switches:** `time_rom_wait`, `time_tube_wait` and `time_tube_sync`.
+**Not tested:** neither was timed on the real AES; Part 1's costs for them come from the circuit, which leaves open whether a ROM or Tube cycle starts as a non-sequential or a sequential one. **AESulator:** the same as a load: a non-sequential cycle plus a wait of 8 cycles of the board's 6.67 MHz clock, 24 ticks (1.2 µs), for the ROM and 2, 6 ticks (0.3 µs), for the Tube, with no wait for the host's clock, which the real AES's Tube loop ruled out. **Switches:** `time_rom_wait` and `time_tube_wait`; the wait for the host's clock is no longer one (it was `time_tube_sync`).
+
+AESulator runs an instruction that might reach the Tube (one whose address could be within 4,096 bytes of it, or comes through a register) only once the host has caught up, so the host never sees an access from its future. That is a choice of the emulator, not a fact about the board.
 
 #### B16. How long the IRQ, FIQ and abort entries take
 
@@ -206,7 +211,7 @@ AESulator follows Part 1. Where something about the real machine is not known, A
 
 #### B19. The Tube chip's first read after a reset
 
-**Not known:** what the host's first read of Tube register 3 after a reset returns. The real AES gave `&FF`, where a log of the same chip gave `&34`; every other line of that test matched the log. **AESulator:** uses Beebium's own Tube chip, so it gives whatever that chip gives. No switch.
+**Settled by the real AES, in part:** the real chip keeps register 3's byte through a reset and gives it on the host's first read, flagged valid: the last byte the parasite wrote, where one was written. Where none was, it gave `&FF` on one run and `&00` on the other. Beebium's chip clears the register, so it reads `&00`. **AESulator:** uses Beebium's own Tube chip, so it gives whatever that chip gives. No switch.
 
 ## Part 3: the evidence
 
@@ -225,27 +230,33 @@ The short names are those of Part 4.
 
 ### (b) The real-AES testing
 
-One real AES was tested on 15 November 2026: 4 MB fitted, Executive Brazil -.005, with a BBC Master 128 as its host. Its programs are named by test number. The ROM was read from the board.
+One real AES was tested twice, on 15 November and 2 December 2026: 4 MB fitted, Executive Brazil -.005, with a BBC Master 128 as its host, the same host and ROM both times. The two runs are one board. Its programs are named by test number. The ROM was read from the board.
 
 - **Test 2, timed loops.** MOV, a failed condition, B, LDR, STR and STM loops took the times SW p.32 gives, to a centisecond, with refresh counted. The register-shift loop took 9 ticks an instruction, not 6 (Part 1's table; B12). LDM of 4, 8 and 12 registers took 3n + 9 ticks (Part 1's table; B11). With 9 ticks a refresh every 192, every loop fits (B13).
 - **Test 3, memory timing.** RAM loads as test 2. A ROM load loop took 76 cs, and a Tube load loop 38 cs, where each would take 25 cs if its loads cost a RAM load; both fit the ROM and Tube waits to within half a tick, and the Tube load fits no wait for the host's clock (ROM and Tube timing; B15). The loops ran in RAM, so no code was fetched from the ROM, and nothing was written to the Tube. The Tube's registers answered at `&1000000` (B17).
 - **Test 4, the memory map.** RAM aliased at 4, 8 and 12 MB but not at 1 or 2 MB; the ROM read the same in every 16 KB block; no probe aborted (the memory map; no aborts).
-- **Test 4b, the read at `&2000000`.** A byte load read `&00`, with no abort (the memory map; B8). It was not repeated as a word.
+- **Test 4b, the read at `&2000000`.** A byte load read `&00`, with no abort (the memory map; B8): the low byte of the word two after the load.
 - **Test 5, the shifter.** Q1: RRX's carry is bit 0 OR bit 31. Q2: a shift by 0 keeps the carry; ROR's carry is 0 at 31, 33, 40 and 255, and 1 at 32, 64 and 96, each of 64 and 96 with one value only (Part 1's table; B9). Q4: the register-shifted LDR ran, one S cycle more than a plain LDR. Part 1: instructions with bit 7 set did not trap; what each did is recorded but not yet read against AESulator (B3). Part 2: the compare instructions without S did not trap, wrote no register and kept the flags.
 - **Test 7, address exceptions.** R14 held the instruction plus 8; LDM and STM checked only their first address, later words wrapping; the address checked was the one used; a faulting LDR or STR left its base alone (loads and stores; exceptions). The data-abort case cannot be tried on an AES, which has no aborts.
 - **Test 8, undefined instructions.** Coprocessor instructions trapped, including one whose condition failed (exceptions).
 - **Test 9, data-processing checksums.** Its checksums over six values and both carries fit only the ROR rule of Part 1 (Part 1's table).
 - **Test 10, R15.** R15 read 12 ahead after a shift by a register, as Rn or Rm, and STR and STM stored it 12 ahead (the pipeline).
-- **Test 11, modes and banks.** It stopped early, but its register dump keeps two reads made just after mode changes: each matches the OR of the old and new banks' R13, taking IRQ R13 as the Executive sets it (B6), and the user register an `LDM ...^` should have loaded still held its old value (B4). Q6: `LDMFD R13!,{PC}^` wrote back to SVC R13 and left user R13 alone; the word it loaded kept SVC mode (B5).
+- **Test 11, modes and banks (15 November).** It stopped early, but its register dump keeps two reads made just after mode changes: each matches the OR of the old and new banks' R13, taking IRQ R13 as the Executive sets it (B6), and the user register an `LDM ...^` should have loaded still held its old value (B4). Q6: `LDMFD R13!,{PC}^` wrote back to SVC R13 and left user R13 alone; the word it loaded kept SVC mode (B5).
 - **Test 13, RAM placement.** The same loop cost the same in all four RAM banks, the card's included. An LDM across a 32-word block cost 3.1 ticks more than one inside it (RAM timing; B14).
 - **Test 15, the start-up snapshot.** RAM saved at start-up; recorded, not yet read (B10).
 - **Test 17, the block break and fetches.** A loop whose fetch follows an internal cycle at a block's last word cost the same as one inside a block, and a plain loop across the block cost more: the block-break rule of Part 1 (RAM timing; B14).
 - **Test 18, the undefined-instruction entry.** The trap cost 20.3 ticks more than a call, against 21 for two S cycles and one N (B16). The other entries were not timed.
-- **Test 19, the Tube.** The flags, the IRQ wiring and the resets were as predicted for the same Tube chip as the other second processors (the Tube link). Register 3 matched a log of the same chip in 147 of 148 lines; the first host read after a reset gave `&FF`, where the log gave `&34` (B19).
+- **Test 19, the Tube.** The flags, the IRQ wiring and the resets were as predicted for the same Tube chip as the other second processors (the Tube link). Register 3 matched a log of the same chip in 147 of 148 lines; the first host read after a reset gave `&FF`, where the log gave `&34` (B19). On 2 December the same read gave `&00`, and four other first reads after a reset gave the byte the parasite wrote last (B19).
+- **Tests 20 to 22 (2 December), the cycle shapes.** A shift by a register costs the same at every amount, and the fetch after it is non-sequential (B12). An LDM ends with an internal cycle (B11). The block break as tests 13 and 17 (B14).
+- **Tests 21, 28 and 29 (2 December), the one-register LDM.** Loops of an LDM of one register, with and without writeback and with the PC, each cost one S cycle more than (n+1)S + 1N; the same loops with two registers, and an STM of one, cost as the manuals give. A Tak program in assembler, whose every call returns with an LDM of one register, cost 3 ticks a call more (Part 1's table; B11).
+- **Test 23 (2 December), ten-second loops.** Three loops fit 9 ticks of refresh in 192 to 0.07% (B13). The undefined-instruction loop, whose entry jumps by an `LDR PC` at the vector, ran 1.6% faster: every refresh there cost 6 ticks, not 9 (RAM timing; B13, B16).
+- **Test 24 (2 December), ROR by 64 and up.** Carry bit 31 at every multiple of 32, 0 at every other amount above 31 (B9).
+- **Test 25 (2 December), the read at `&2000000`.** Two byte reads and two word reads, each the word two after the load or its byte; no abort (B8).
+- **Test 26 (2 December), modes and banks.** Two reads after mode changes, both ways, each gave the OR of the two banks' R13, kept in the new bank's; a write went to the new bank only (B6). `LDM ...^` loaded the current mode's register (B4). `LDMFD R13!,{PC}^` loading a PSR for IRQ mode wrote back to SVC R13, three times alike (B5).
 - **ClockSp and Tak.** ClockSp 2.01 gave a Combined Average of 35.71, and ClockSp 2.10 an Unweighted Average of 32.96 (how fast it is).
 - The FIQ bank was not tested.
 
-**The ClockSp arithmetic.** The two forum posts' 35.68 and 35.73 have a mean of 35.705; with the real AES's 35.71, the three agree to 0.1%. AESulator scores 35.83, about 0.35% above that mean. Worked back from the printed scores, ClockSp's eight sub-test times add up to 1737 cs on the real AES and 1727 cs on AESulator, about 0.6% fast. The score adds rates, so a short sub-test counts for more than a long one.
+**The ClockSp arithmetic.** The real AES's own run gave 35.71, and the two forum posts 35.68 and 35.73; the three agree to 0.1%, and their mean is 35.707. AESulator 2.2.0 scores 35.72, 0.04% above the board's own run; up to 2.1.0 it scored 35.83, 0.34% above. Worked back from the printed scores, ClockSp's eight sub-test times add up to 1737 cs on the real AES and 1735 cs on AESulator 2.2.0 (1727 cs up to 2.1.0). Six of the eight lines print the board's score exactly; the Integer REPEAT and Trig/Log lines are each 1 cs faster. The score adds rates, so a short sub-test counts for more than a long one. Most of the change from 2.1.0 is the one-register LDM, which BASIC uses to return from its routines.
 
 ### (c) Worked out from the circuit and the Executive
 
@@ -274,7 +285,7 @@ From AESulator's own code (the `abort` setting, Part 2): an LDM of one register 
 - The Tube chip is the same part, and behaves the same, as in the other second processors: photographs of an AES and of a 6502 second processor show the same part, and the host uses the same Tube code for all of them (the Tube link; B19).
 - A ROM or Tube cycle is a non-sequential cycle plus its wait, and a code fetch from the ROM or a write to the Tube costs the same as a load (B15).
 - The host's reset holds the ARM1 for as long as it lasts; no document gives its length (B18).
-- The B items' defaults where no measurement or document decides: B1 the low bits ignored, a stand-in; B2 and B7 `&FF` for an undriven byte; B4 and B5 the ARM2 datasheet's account of the ARM1; B6 old reads, new writes; B9 every multiple of 32 as 32; B10 RAM cleared; B11 the LDM's shape; B12 the non-sequential fetch, which DS87 section 13.3's changed cycle signals allow; B13 the two figures as worked out; B16 the entries as an SWI, with no interrupt delay; B17 the empty value above `&17FFFFF`.
+- The B items' defaults where no measurement or document decides: B1 the low bits ignored, a stand-in; B2 and B7 `&FF` for an undriven byte; B8 the bus keeping its last word; B10 RAM cleared; B11 the LDM's shape, and which cycle the one-register LDM's extra one is; B13 the two figures as worked out, and that only the internal cycle after a load into the PC lets a refresh start under it; B16 the entries as an SWI, with no interrupt delay; B17 the empty value above `&17FFFFF`.
 
 ## Part 4: sources
 

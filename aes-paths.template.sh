@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # aes-paths.template.sh, where things are: copy to aes-paths.sh and fill in
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # Copy this file to aes-paths.sh, in the same folder; the scripts read
 # aes-paths.sh themselves.
@@ -20,11 +20,16 @@
 # A variable already set in your terminal with export is used instead of the
 # line here.
 
-# Beebium's source folder, v0.20.1. Needed.
+# Beebium's source folder, v0.24.1. Needed.
 #BEEBIUM_DIR="/path/to/beebium"
 
-# The Executive ROM. Without it the tests tied to the ROM skip.
+# The Executive ROM, for the tests. Without it the tests tied to the ROM skip.
+# Beebium's own copy will do: src/extensions/acorn-aes-coprocessor/roms/ in its folder.
 #AES_ROM="/path/to/rom"
+
+# The originals folder (discs/, real-aes/ and the rest), read only. Needed only by
+# tools/run-aasm.py and tools/board-check.py, which stop without it.
+#AES_ORIGINALS="/path/to/originals"
 
 # Beebium's build folder, only if it is not build/ inside Beebium's folder.
 #BEEBIUM_BUILD="/path/to/build"

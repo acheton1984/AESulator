@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test-table.py, writes the table of tests
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # Writes scratch/plugin-tests.md (not committed), the table of the plugin's tests, from the tests themselves.
 # run-tests.sh runs it after a passing run, so nobody edits the table by hand.

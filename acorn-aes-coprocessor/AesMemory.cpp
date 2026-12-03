@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesMemory.cpp, the board's memory map, ROM swap and Tube addresses
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // AesMemory: the board's memory and I/O as the ARM core sees it, through ArmBus (the core's
 // interface to memory, ArmCore.hpp). Every access the core makes comes here, goes to RAM, the ROM,
@@ -24,7 +24,7 @@
 //             ARM can start from address 0.
 //   &1000000  the Tube's eight registers, repeating every 32 bytes up to &17FFFFF
 //             (tube.addr_decode).
-//   &2000000  region 10: nothing answers (region10.read, region10.write).
+//   &2000000  region 10: nothing answers; a read sees the bus's last word (region10.write).
 //   &3000000  the 16 KB Executive ROM, repeating every 16 KB.
 //
 // Lanes. The 32-bit data bus is four lanes, each one byte wide: lane 0 is bits 0-7 and carries
@@ -36,6 +36,7 @@
 #include "AesMemory.hpp"
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <random>
@@ -79,13 +80,22 @@ AesMemory::AesMemory(const AesOptions& options, AesTiming& timing, TubePort& tub
 // Reads the ROM image from the file the rom setting names; none is built in.
 bool AesMemory::load_rom() { return load_rom(opt_.rom); }
 
-// Reads a ROM image from `path`. False if the file is missing or not exactly 16 KB, so that the
-// caller can say why the machine did not start; the old image is then kept.
+// Reads a ROM image from `path`. False if it is missing, is not a regular file (a folder, say),
+// cannot be read, or is not exactly 16 KB, so that the caller can say why the machine did not
+// start; the old image is then kept. It never throws: the C++ library may report a failed read by
+// throwing (libstdc++ does, reading a folder), and the caller's message is what the user should see.
 bool AesMemory::load_rom(const std::string& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) return false;
-    std::vector<uint8_t> image{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-    if (image.size() != kRomBytes) return false;
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(path, error)) return false;
+    const uintmax_t size = std::filesystem::file_size(path, error);
+    if (error || size != kRomBytes) return false;
+    std::vector<uint8_t> image(kRomBytes);
+    try {
+        std::ifstream file(path, std::ios::binary);
+        if (!file.read(reinterpret_cast<char*>(image.data()), std::streamsize(kRomBytes))) return false;
+    } catch (const std::ios_base::failure&) {
+        return false;
+    }
     rom_ = image;
     return true;
 }
@@ -160,11 +170,10 @@ AesMemory::Target AesMemory::decode(uint32_t addr, bool for_write) const {
             return {Kind::Tube, addr, lower || opt_.tube_addr_decode == AesOptions::TubeAddrDecode::WholeRegion};
         }
         case 2: {
-            // Region 10 reaches nothing, unless region10.read or region10.write is set to repeat
-            // RAM there.
-            const bool repeats = for_write
-                                     ? opt_.region10_write == AesOptions::Region10Write::RamRepeat
-                                     : opt_.region10_read == AesOptions::Region10Read::RamRepeat;
+            // Region 10 reaches nothing on a read; on a write, nothing unless region10.write is
+            // set to repeat RAM there.
+            const bool repeats =
+                for_write && opt_.region10_write == AesOptions::Region10Write::RamRepeat;
             return repeats ? ram_target(addr) : Target{Kind::Region10, addr, false};
         }
         default:
@@ -187,14 +196,11 @@ AesTiming::Place AesMemory::place_of(const Target& target, uint32_t addr) const 
 
 // The common part of every read and write: has the cycle costed, and raises the abort line if
 // this access should abort.
-void AesMemory::note_cycle(const Target& target, uint32_t addr, bool seq, bool for_write) {
+void AesMemory::note_cycle(const Target& target, uint32_t addr, bool seq) {
     timing_.memory_cycle(seq, place_of(target, addr), addr);
 
     // abort strict, once checking has started: an access outside its map aborts.
     if (target.kind == Kind::Empty) abort_line = true;
-    // region10.read set to Abort: a read of region 10 aborts, unless the abort setting is off.
-    if (!for_write && target.kind == Kind::Region10 &&
-        opt_.region10_read == AesOptions::Region10Read::Abort && !abort_tied()) abort_line = true;
 }
 
 // Starts abort strict's checking at the first access the core makes in user mode. Until then
@@ -208,7 +214,7 @@ void AesMemory::watch_mode() {
 AesMemory::Target AesMemory::start_read(uint32_t addr, bool seq) {
     watch_mode();
     const Target target = decode(addr, false);
-    note_cycle(target, addr, seq, false);
+    note_cycle(target, addr, seq);
     return target;
 }
 
@@ -230,6 +236,9 @@ uint32_t AesMemory::read_lanes(const Target& target) const {
     const uint32_t at = target.offset & ~3u;
     if (target.kind == Kind::Ram && target.fitted) return word_at(ram_, at);
     if (target.kind == Kind::Rom && target.fitted) return word_at(rom_, at);
+    // A read of region 10: nothing drives the bus, which keeps its last word, the ARM's latest
+    // fetch. Decided by the real AES, test 25 and 15 Nov's test 4b (docs/arm1-and-aes.md, B8).
+    if (target.kind == Kind::Region10) return last_bus_;
     // Unfitted RAM with ram.absent_bank set to LowRam reads RAM again, at its repeat.
     if (target.kind == Kind::Ram && opt_.ram_absent_bank == AesOptions::RamAbsentBank::LowRam) {
         return word_at(ram_, at);
@@ -281,7 +290,7 @@ void AesMemory::note_write(const Target& target) {
 AesMemory::Target AesMemory::start_write(uint32_t addr, bool seq) {
     watch_mode();
     const Target target = decode(addr, true);
-    note_cycle(target, addr, seq, true);
+    note_cycle(target, addr, seq);
     note_write(target);
     return target;
 }
@@ -322,6 +331,12 @@ void AesMemory::write_byte(uint32_t addr, uint8_t value, bool seq) {
 // decides whether a refresh may start, so it is costed with its place.
 void AesMemory::internal(uint32_t addr) {
     timing_.internal_cycle(place_of(decode(addr, false), addr), addr);
+}
+
+// The internal cycle after the data of a load into R15, for ArmBus: costed as any internal
+// cycle, but marked, for time.refresh_internal.
+void AesMemory::internal_load_pc(uint32_t addr) {
+    timing_.internal_cycle(place_of(decode(addr, false), addr), addr, true);
 }
 
 // Notes a suspect access: a write to the ROM, or a word access to the Tube, which a program

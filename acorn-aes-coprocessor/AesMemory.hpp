@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesMemory.hpp, the memory map's interface
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // AesMemory, the board's memory and I/O as the ARM core sees it (see AesMemory.cpp for the map),
 // and TubePort, its link to the Tube chip.
@@ -78,6 +78,7 @@ public:
     void write_word(uint32_t addr, uint32_t value, bool seq) override;
     void write_byte(uint32_t addr, uint8_t value, bool seq) override;
     void internal(uint32_t addr) override;
+    void internal_load_pc(uint32_t addr) override;
 
     // For the debugger, which must see memory with no time passing and nothing changed. peek is
     // what the core would read, boot latch included.
@@ -113,7 +114,7 @@ private:
     // Which price AesTiming charges for a cycle.
     AesTiming::Place place_of(const Target& target, uint32_t addr) const;
     // Every access: costs the cycle and raises the abort line if it should abort.
-    void note_cycle(const Target& target, uint32_t addr, bool seq, bool for_write);
+    void note_cycle(const Target& target, uint32_t addr, bool seq);
     // The start of every read, and of every write.
     Target start_read(uint32_t addr, bool seq);
     Target start_write(uint32_t addr, bool seq);

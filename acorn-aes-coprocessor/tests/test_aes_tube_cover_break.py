@@ -11,28 +11,27 @@
 # If not, see <https://www.gnu.org/licenses/>.
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
-# test_tube_cover_break.py, tests the cache and soft Break
-# version 2.0.0, 20 November 2026.
+# test_aes_tube_cover_break.py, tests the cache and soft Break
+# version 2.2.0, 2 December 2026.
 
-"""The cache and soft Break, through the running Executive. Written as test_tube_cover_io.py
+"""The cache and soft Break, through the running Executive. Written as test_aes_tube_cover_io.py
 says, which gives the rules for them."""
-from aes_host import Aes, conversation, copy_frozen, expected_banner, fact, frozen_unchanged, start_call
+from aes_host import Aes, conversation, copy_test_disc, expected_banner, fact, start_call
 from cover_support import calls_of, words
 
 
 # Cache and soft Break.
 def test_cached_name_needs_no_host(tmp_path):
-    """Spec 1.2; SRC, Kernel SCLI, Super2 CACHE: the program runs from high memory, so typing its
+    """SRC, Kernel SCLI, Super2 CACHE: the program runs from high memory, so typing its
     name sends no OSCLI and no transfer. The limit falls (`Memory limit now &`)."""
     limit = fact("text.memory_limit")
-    disc = copy_frozen("AESTESTS", tmp_path)
+    disc = copy_test_disc(tmp_path)
     with Aes(disc=disc) as aes:
         aes.boot()
         assert limit in aes.command("CACHE T12ENV TE")
         text = aes.command("TE")
         assert "T12 DONE" in text
         assert calls_of(aes, 0x02) == [] and aes.wire.host_wrote(4) == []
-    assert frozen_unchanged("AESTESTS")
 
 
 def soft_break(aes):
@@ -77,7 +76,7 @@ def test_soft_break_with_a_cache_is_a_soft_start(tmp_path):
     and `Soft start ` comes before the banner. The cached program
     still runs (Super1:233 onwards keeps CACHENAMES)."""
     soft_start = fact("text.soft_start")
-    disc = copy_frozen("AESTESTS", tmp_path)
+    disc = copy_test_disc(tmp_path)
     with Aes(disc=disc) as aes:
         aes.boot()
         aes.command("CACHE T12ENV TE")
@@ -85,4 +84,3 @@ def test_soft_break_with_a_cache_is_a_soft_start(tmp_path):
         assert soft_start.encode() + b" " + expected_banner().encode() in screen
         aes.hook_oswrch()
         assert "T12 DONE" in aes.command("TE")
-    assert frozen_unchanged("AESTESTS")

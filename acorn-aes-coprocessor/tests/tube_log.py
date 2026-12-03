@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # tube_log.py, reads the counting wrapper's log
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 """Reads the counting wrapper's log (TubeLog.hpp) and counts what the ARM really did at the Tube.
 Emulator output, never an expected value (USER, 2 Nov 2026; overseer, 31 Oct 2026)."""

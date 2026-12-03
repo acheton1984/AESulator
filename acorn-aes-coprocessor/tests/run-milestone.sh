@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-milestone.sh, builds and runs the milestone
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # The milestone run: the Executive from reset to its first Tube access. Give the ROM file.
 # Prints the ROM's SHA-1 first, because every result records which ROM it used (USER).

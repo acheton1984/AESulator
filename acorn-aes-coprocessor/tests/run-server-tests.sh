@@ -13,10 +13,10 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-server-tests.sh, runs the tests against the built server
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # The AES in the built server, and the in-process machine test. Names the server, never
-# discovers one (notes/beebium-baseline.md). Build first with tools/plugin-build.sh. Run in
+# discovers one, so the server tested is always the one just built. Build first with tools/plugin-build.sh. Run in
 # Beebium's tree with uv, as its scenario suites are (SRC, its ci.yml). Each skip prints why.
 # Paths: tools/paths.sh. AES_REQUIRE_ALL=1 turns any skip into a failure.
 
@@ -35,6 +35,6 @@ fi
 # Catch2 exits 4 when every test skipped (seen 2 Nov 2026).
 "$BEEBIUM_BUILD/src/extensions/acorn-aes-coprocessor/test_aes_machine" --success || [ $? = 4 ] || machine=failed
 cd "$tree/tests"
-uv run --frozen pytest test_server.py test_tube_wire.py test_tube_cover_io.py test_tube_cover_swis.py test_tube_cover_break.py test_portability.py test_tube_log.py test_debugger.py test_tick_guard.py \
+uv run --frozen pytest test_aes_server.py test_aes_tube_wire.py test_aes_tube_cover_io.py test_aes_tube_cover_swis.py test_aes_tube_cover_break.py test_portability.py test_aes_tube_log.py test_aes_debugger.py test_aes_tick_guard.py \
     -p no:cacheprovider --timeout=300 -q -rs "$@"
 [ -z "$machine" ]

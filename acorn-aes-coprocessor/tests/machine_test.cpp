@@ -12,11 +12,11 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // machine_test.cpp, the plugin in a Beebium machine, in-process
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // The AES inside a real Beebium Model B, in one process, for what only that can show: the
 // skew contract across a whole boot, and what Beebium does on a held Break. Built by
-// acorn-aes-coprocessor/CMakeLists.txt in the Beebium tree, not by run-tests.sh. Tied to the working ROM.
+// acorn-aes-coprocessor/CMakeLists.txt in the Beebium tree. Tied to the working ROM.
 
 #include "../beebium/AesTube.hpp"
 #include "RomCheck.hpp"
@@ -139,7 +139,8 @@ TEST_CASE("AES: banner on the Model B's screen, skew rules kept, ticks exact", "
     CHECK(m.tube->ticks_due() <= 10 * host);
     // And the ARM really spent them. Behind by at most a held instruction's price: an LDM of 16
     // at the Tube from ROM, 243. Past by at most one instruction: an LDM of 16 from ROM into
-    // R15, 19 ROM cycles and 4 refreshes, 606. Arithmetic on the INF defaults, profile 6 and 8a.
+    // R15, 19 ROM cycles and 4 refreshes, 606. Arithmetic on the INF defaults and the hold-off
+    // (docs/arm1-and-aes.md, B13 and B15).
     const auto spent = int64_t(m.tube->ticks_spent());
     const auto due = int64_t(m.tube->ticks_due());
     CHECK(spent >= due - 243);
@@ -171,11 +172,10 @@ TEST_CASE("AES: what a held Break does (Beebium's behaviour, recorded)", "[aes]"
     CHECK(screen_has(m.machine, expected_banner_words(m.rom, 4)));
 }
 
-// Both versions on the plugin's start-up line come from the build (CMakeLists.txt): AESulator's from
-// manifest.json, Beebium's from its project() line.
-TEST_CASE("AES: built with its own version and Beebium's", "[aes]") {
-    const std::string aes = AES_VERSION, beebium = AES_BEEBIUM_VERSION;
-    printf("plugin version line: AESulator %s, built with Beebium %s\n", aes.c_str(), beebium.c_str());
+// The version on the plugin's start-up line comes from the build (CMakeLists.txt), from
+// manifest.json.
+TEST_CASE("AES: built with its own version", "[aes]") {
+    const std::string aes = AES_VERSION;
+    printf("plugin version line: AESulator %s\n", aes.c_str());
     CHECK(std::regex_match(aes, std::regex("[0-9]+\\.[0-9]+\\.[0-9]+")));
-    CHECK(std::regex_match(beebium, std::regex("[0-9]+\\.[0-9]+\\.[0-9]+")));
 }

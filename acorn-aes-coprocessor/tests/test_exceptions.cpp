@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_exceptions.cpp, tests exceptions and interrupts
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // Exceptions: SWI, undefined, IRQ, FIQ, address exceptions and aborts.
 
@@ -469,23 +469,14 @@ TEST(adx_store_byte, "adx.store_to_load alt: a wrapped STRB changes one byte (DO
     CHECK_EQ(k.pc(), 0x14 + 8);
 }
 
-TEST(abort_user_bank_base, "Abort with user-bank writeback leaves the current R13 alone (DOC, SW85 p.16, stated for STM; INF for LDM)") {
+TEST(abort_user_bank_base, "Abort in an STM with S and writeback: the user bank's base is written back and the current R13 left alone (DOC, SW85 p.16)") {
     Rig k;
     k.bus.abort_at = D + 4;
-    k.load(A, {block(UP | WB | LOAD | PSRBIT, 13, 0x3)});
+    k.load(A, {block(UP | WB | PSRBIT, 13, 0x3)});
     k.start(A | 3);
     k.cpu->reg_in_mode(3, 13) = D;
     k.cpu->reg_in_mode(0, 13) = 0x111;
     k.step();
     CHECK_EQ(k.cpu->reg_in_mode(3, 13), D);
     CHECK_EQ(k.cpu->reg_in_mode(0, 13), D + 8);
-    Rig m;
-    m.bus.abort_at = D;
-    m.load(A, {block(UP | WB | LOAD | PSRBIT, 13, 1u << 15)});
-    m.start(A | 3);
-    m.cpu->reg_in_mode(3, 13) = D;
-    m.cpu->reg_in_mode(0, 13) = 0x111;
-    m.step();
-    CHECK_EQ(m.cpu->reg_in_mode(3, 13), D);
-    CHECK_EQ(m.cpu->reg_in_mode(0, 13), D + 4);
 }

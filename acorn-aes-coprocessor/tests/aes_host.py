@@ -12,20 +12,19 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # aes_host.py, drives a Beebium server with the plugin, for the Python tests
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 """Drives the AES from the BBC's side, in a real Beebium server, for the server tests.
 
 R2, R3 and R4 are read from Beebium's Tube trace, which records what each side put on the chip.
-The trace leaves out R1 (seen 1 Nov 2026; notes/beebium-issues/). So text is taken at the host's
+The trace leaves out R1 (seen 1 Nov 2026). So text is taken at the host's
 OSWRCH vector, and host-to-parasite R1 bytes at the host's own store. Nothing here is evidence
-of what an AES does (CLAUDE.md, the clean-room rule).
+of what an AES does: emulator output never is.
 """
 import hashlib
 import os
 import re
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -35,17 +34,22 @@ from beebium.client._proto import debugger_pb2
 from beebium.client.screen import read_mode7_cells
 
 SERVER = os.environ.get("BEEBIUM_SERVER", "")
-ROM = os.environ.get("AES_ROM", "")
-BANNER_TOOL = os.environ.get("AES_BANNER_TOOL", "")
+# The Executive ROM the plugin ships, unless BEEBIUM_AES_ROM_FILEPATH names another image. Our own
+# folder ships none, so there BEEBIUM_AES_ROM_FILEPATH (tools/paths.sh sets it from AES_ROM) is
+# the only ROM, and without it the tests tied to a ROM skip.
+PLUGIN_FOLDER = Path(__file__).resolve().parents[1]
+BUNDLED_ROM = PLUGIN_FOLDER / "roms" / "acorn-aes-executive_1_00.rom"
+ROM = os.environ.get("BEEBIUM_AES_ROM_FILEPATH") or str(BUNDLED_ROM)
 PROJECT = os.environ.get("AES_PROJECT", "")
 ROMS = Path(os.environ.get("BEEBIUM_ROM_DIR", ""))
 DFS = ROMS / "acorn-dfs_2_26.rom"
-FACTS_FOLDER = Path(__file__).parent / "rom-facts"
+FACTS_FOLDER = PLUGIN_FOLDER / "tests" / "rom-facts"
 # DOC, Beebium docs/cli.md: full speed. Emulated time is what the tests count (INF, no test
-# here reads wall time).
-os.environ.setdefault("BEEBIUM_NO_PACING", "1")
+# here reads wall time). Given to each server these tests launch, not set in os.environ, where
+# every server the rest of the pytest run launches would inherit it.
+SERVER_ENV = {"BEEBIUM_NO_PACING": "1"}
 
-# First 8 hex digits of each frozen disc's SHA-1, from notes/real-aes/real-aes-run-sheet.md. Under AES_PROJECT.
+# First 8 hex digits of each frozen disc's SHA-1, as each was frozen. Under AES_PROJECT.
 FROZEN = {
     "AESTESTS": ("tests/AESTESTS.ssd", "79612e37"),
     "AESTIER2": ("tests/AESTIER2.ssd", "447bfa4f"),
@@ -58,6 +62,12 @@ FROZEN = {
     "arm_lisp_3a": ("own-work/tak/test-discs/arm_lisp_3a.ssd", "135223ac"),
     "arm_lisp_3b": ("own-work/tak/test-discs/arm_lisp_3b.ssd", "d7ed7c93"),
 }
+
+
+def launch(extra_args, extra_env=None, **options):
+    """A server for these tests: the one under test, unpaced, given time to start."""
+    return Beebium.launch(server=SERVER, extra_args=extra_args, startup_timeout=20.0,
+                          extra_env={**SERVER_ENV, **(extra_env or {})}, **options)
 
 
 def missing(why):
@@ -93,7 +103,7 @@ FACTS = load_facts()
 def rom_problem():
     """Why tests tied to a ROM cannot run on this one; empty if they can. As RomCheck.hpp."""
     if not rom_is_readable():
-        return "no ROM: AES_ROM is not set, or names no file"
+        return "no ROM: BEEBIUM_AES_ROM_FILEPATH is not set, or names no file"
     return "" if FACTS else f"no facts file for this ROM, SHA-1 {sha1(ROM)}"
 
 
@@ -121,6 +131,23 @@ PROMPT = bytes(int(byte) for byte in FACTS.get("prompt_bytes", "").split())
 PROMPT_CELLS = bytes(b & 0x7F for b in PROMPT)
 
 
+# The test disc that ships with the plugin (Beebium #316): AESTESTS's programs and AsTAK1t, all
+# AESulator's own work, under the plugin's licence. The plugin's README lists what it holds.
+TEST_DISC = PLUGIN_FOLDER / "tests" / "discs" / "aes_test_programs.ssd"
+TEST_DISC_SHA1 = "823a82da"
+
+
+def copy_test_disc(folder):
+    """The test disc only ever runs as a copy, with its hash checked first, so it never changes."""
+    if not TEST_DISC.is_file():
+        missing(f"no test disc at {TEST_DISC}")
+    assert sha1(TEST_DISC).startswith(TEST_DISC_SHA1), f"{TEST_DISC} is not the test disc"
+    copy = Path(folder) / TEST_DISC.name
+    shutil.copyfile(TEST_DISC, copy)
+    copy.chmod(0o644)
+    return copy
+
+
 def frozen_path(name):
     path = Path(PROJECT) / FROZEN[name][0]
     if not PROJECT or not path.is_file():
@@ -129,7 +156,7 @@ def frozen_path(name):
 
 
 def copy_frozen(name, folder):
-    """A frozen disc only ever runs as a copy, with its hash checked first (CLAUDE.md)."""
+    """A frozen disc only ever runs as a copy, with its hash checked first, so it never changes."""
     original, prefix = frozen_path(name), FROZEN[name][1]
     assert sha1(original).startswith(prefix), f"{original} is not the frozen image"
     copy = Path(folder) / f"{name}.ssd"
@@ -143,11 +170,13 @@ def frozen_unchanged(name):
 
 
 def expected_banner(ram_mb=4):
-    """The one shared check, RomCheck.hpp, through aes-banner."""
+    """The banner's words for this ROM and RAM size, as RomCheck.hpp's expected_banner_words
+    makes them: the ROM's bytes from the facts file's banner_at up to the NUL, then the size in
+    KB (SRC, ROM bytes at banner_at; the size is the setting ram)."""
     need_rom()
-    done = subprocess.run([BANNER_TOOL, ROM, str(ram_mb)], capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout
-    return done.stdout.strip()
+    image = Path(ROM).read_bytes()
+    at = int(FACTS["banner_at"], 0)
+    return image[at:image.index(0, at)].decode("latin-1") + f"{ram_mb * 1024}K"
 
 
 class Wire:
@@ -199,8 +228,8 @@ class Wire:
 
 
 def calls_on_r2(stream):
-    """Splits what the parasite wrote on R2 into calls, by the lengths in notes/test-specs.md
-    1.1 (DOC, AN pp.22-25; SRC). A wrong length shows as an unknown command or a short call."""
+    """Splits what the parasite wrote on R2 into calls, by the lengths
+    AN004 and the Executive give (DOC, AN pp.22-25; SRC, Kernel). A wrong length shows as an unknown command or a short call."""
     calls, at = [], 0
 
     def until_cr(start):
@@ -313,7 +342,7 @@ LIMIT_OF_WORDS = 14  # USER, 1 Nov 2026: of code, typed at once. The stop word a
 
 
 class Aes:
-    """A fresh machine: a new server for each fresh boot (Break is not one, acceptance suite)."""
+    """A fresh machine: a new server for each fresh boot (Break is not one)."""
 
     def __init__(self, disc=None, disc1=None, settings=(), start_stopped=False, tube_log=None,
                  log_build=True, adfs=False, hard_disc=None):
@@ -321,7 +350,7 @@ class Aes:
         log_build=False asks the ordinary plugin, to show that it writes none."""
         need_rom()
         self.args = ["--fdc", "acorn-1770", "--sideways", f"slot=14:type=rom:image={DFS}"]
-        if adfs:  # Below DFS, so DFS is still the filing system at boot (DOC, profile host.model).
+        if adfs:  # Below DFS, so DFS is still the filing system at boot.
             self.args += ["--sideways", f"slot=13:type=rom:image={ROMS / 'acorn-adfs_1_30.rom'}"]
         if hard_disc:  # DOC, Beebium cli.md.
             self.args += ["--acorn-scsi", "--scsi-hdd", f"scsi-id=0:image={hard_disc}"]
@@ -337,16 +366,13 @@ class Aes:
         self.chunk = 0.02  # Emulated seconds between trace reads. The ring holds 1024 entries.
 
     def __enter__(self):
-        if self.tube_log:
-            os.environ["AES_TUBE_LOG"] = str(self.tube_log)
-        self.launch = Beebium.launch(server=SERVER, extra_args=self.args, startup_timeout=20.0,
-                                     start_stopped=self.start_stopped)
+        extra_env = {"AES_TUBE_LOG": str(self.tube_log)} if self.tube_log else {}
+        self.launch = launch(self.args, extra_env, start_stopped=self.start_stopped)
         self.bbc = self.launch.__enter__()
         self.wire = Wire(self.bbc)
         return self
 
     def __exit__(self, *args):
-        os.environ.pop("AES_TUBE_LOG", None)
         return self.launch.__exit__(*args)
 
     def run(self, done, seconds, chunk=None):
@@ -465,5 +491,5 @@ class Aes:
 
 
 def registers(text):
-    """The Executive's register dump (notes/test-specs.md 3.2), as {number: value}."""
+    """The Executive's register dump (SRC, Middle), as {number: value}."""
     return {int(n): int(v, 16) for n, v in re.findall(r"R(\d+) *= ([0-9A-F]{8})", text)}

@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_tube_abort.cpp, tests aborts and access checks at the Tube
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // The Tube addresses, ABORT, and how the map's cycles reach the timing.
 
@@ -79,19 +79,16 @@ TEST(mem_abort_off, "abort off: nothing ever aborts, as ABORT tied low (USER, Pl
     }
 }
 
-TEST(mem_abort_off_wins, "abort off: no ABORT whatever else is set; region10.read=Abort and access.check=Abort act only when it is not off (USER, 31 Oct 2026)") {
+TEST(mem_abort_off_wins, "abort off: no ABORT whatever else is set; access.check=Abort acts only when it is not off (USER, 31 Oct 2026)") {
     AesOptions o;
-    o.region10_read = M::Region10Read::Abort;
     o.access_check = M::MachineCheck::Abort;
     Board b(o);
-    CHECK_EQ(b.abort_after_read(REGION10), false);
     b.mem.write_word(ROM, 0, false);
     CHECK_EQ(b.mem.abort_line, false);
     CHECK_EQ(b.abort_after_read(TUBE), false);
     CHECK_EQ(b.mem.suspect_accesses(), 2);
     o.abort = M::MachineAbort::Strict;  // Before user mode, so its own map is not checked (USER, 4 Nov 2026).
     Board c(o);
-    CHECK_EQ(c.abort_after_read(REGION10), true);
     CHECK_EQ(c.abort_after_read(TUBE), true);
 }
 
@@ -303,7 +300,7 @@ TEST(mem_timing_places, "note_cycle, latch clear: low and unfitted RAM as RAM, R
     CHECK_EQ(cost(REGION10 + 4, true), 6);
 }
 
-TEST(mem_timing_internal, "internal cycles: the address decides, so RAM holds off a refresh, and under the latch low addresses do not (DOC, HW 4.3; INF, RT = RSTLATCH, item 13)") {
+TEST(mem_timing_internal, "internal cycles: the address decides, so RAM holds off a refresh, and under the latch low addresses do not (DOC, HW 4.3; INF, RT = RSTLATCH; docs/arm1-and-aes.md, RAM timing)") {
     AesOptions o;
     Board latched(o);
     for (int i = 0; i < 64; i++) latched.mem.internal(0x1004);

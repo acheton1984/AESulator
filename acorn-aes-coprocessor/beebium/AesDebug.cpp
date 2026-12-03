@@ -13,7 +13,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesDebug.cpp, the debugger's view of the AES
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // AesDebug (AesDebug.hpp): the debugger's link to the AES.
 

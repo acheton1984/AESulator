@@ -12,12 +12,13 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # fault-list.py, the list of faults
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # The faults for tools/fault-check.py. Each is (name, exact text, text to put in its place),
 # in acorn-aes-coprocessor/ArmCore.cpp, or (file, name, exact text, new text) for another file. Only the
-# first match is changed. If the code changes and a
-# text no longer matches, the run says NOT FOUND: update that entry, never drop it silently.
+# first match is changed. The text must match exactly once, unless a number after the new text gives
+# another count (fault 108). If the code changes and a count is wrong, the run stops before planting
+# anything: lengthen that entry's text, never drop it silently.
 # Faults 1-52 were the first written, in the old repository. Faults 53-66 are the ones from the first 24-fault
 # check (31 Oct 2026) that the 52 did not already include. Keep the numbers stable: add at the end.
 # Faults 67-86 are for AesMemory and AesTiming; 87-95 for abort strict; 96 on came later.
@@ -32,16 +33,25 @@
 # first user-mode access, lax again at every reset); their old text was gone with the latch rule. 147-151 are new for it.
 # Faults 114 and 145 were rewritten in step 4.5 (19 Nov 2026): steps 4.4a and 4.4b had changed their text. Fault 118
 # was given its indent then, so it hits the run loop again, not step 4.4a's step (fault 151).
+# Faults 152-162 are for the board's corrections in 2.2.0 (step 14.8). Faults 82, 84, 95 and 98 were restated then on
+# the lines that step moved in AesTiming.cpp; each plants the same fault as before.
+# The old faults 75, Region 10 abort on writes too, 97, Internal ignores a tied SEQ, and 105, Region 10 abort ignores off,
+# were dropped when region10.read and time.links became plain code (step 14.11, 3 Dec 2026): each was reachable only
+# under an alternative those switches had. So did the old 159, Mode change under or-kept-in-new keeps the old bank all
+# instruction: once cpu.mode_delay was plain code it was the same fault as 5. So 76 to 96 moved down by one, 98 to 104
+# by two, 106 to 158 by three, and 160 to 162 by four. Faults 4, 5, 7, 21, 38, 83, 94, 96, 135, 149, 150, 155 and 156
+# to 158 (new numbers) were restated then on the lines the change left; each plants the same fault as before, but 38
+# now on STM^, the only user-bank writeback left.
 # Fault 66 is expected to show MISSED: step() cannot restart while the reset line is held, so it changes nothing.
 
 F=[
 ("FIQ R10 not banked","{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16,","{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16,"),
 ("IRQ R13 shares SVC slot","10, 11, 12, 20, 21}","10, 11, 12, 22, 21}"),
 ("User mode can change I,F,mode","old_mode == kUser ? kUserPsr : kAllPsr","kAllPsr"),
-("Delay: reads see new bank","        first_cycle_bank_ = bank_;\n        bank_ = kBank[r15_ & 3];","        bank_ = kBank[r15_ & 3];\n        first_cycle_bank_ = bank_;"),
-("Delay: writes stay in old bank (the old default)","        first_cycle_bank_ = bank_;\n        bank_ = kBank[r15_ & 3];","        first_cycle_bank_ = bank_;"),
+("Delay: reads see new bank","    first_cycle_bank_ = bank_;\n    bank_ = kBank[r15_ & 3];\n    or_kept","    bank_ = kBank[r15_ & 3];\n    first_cycle_bank_ = bank_;\n    or_kept"),
+("Delay: writes stay in old bank (the old default)","    first_cycle_bank_ = bank_;\n    bank_ = kBank[r15_ & 3];\n    or_kept","    first_cycle_bank_ = bank_;\n    or_kept"),
 ("Delay never ends after one instruction","    if (mode_just_changed_) {\n        mode_just_changed_ = false;\n    } else {\n        use_banks_of_current_mode();\n    }","    mode_just_changed_ = false;"),
-("Delay also applies across a jump","if (jumping || opt_.mode_delay","if (opt_.mode_delay"),
+("Delay also applies across a jump","    if (jumping) {\n        mode_just_changed_ = false;","    if (false) {\n        mode_just_changed_ = false;"),
 ("Rm read in first cycle on register shift","v = by_reg ? reg(rm) : first_cycle_reg(rm);","v = first_cycle_reg(rm);"),
 ("Undefined R14 +8","void ArmCore::undefined() { enter(kVecUndefined, kSvc, false, pc_from_instruction(4));","void ArmCore::undefined() { enter(kVecUndefined, kSvc, false, pc_from_instruction(8));"),
 ("SWI R14 +8","enter(kVecSwi, kSvc, false, pc_from_instruction(4));","enter(kVecSwi, kSvc, false, pc_from_instruction(8));"),
@@ -54,8 +64,8 @@ F=[
 ("LSR by register 32 carry lost","carry = n < 32 ? bit(v, n - 1) : (n == 32 && bit(v, 31));","carry = n < 32 ? bit(v, n - 1) : (!by_reg && bit(v, 31));"),
 ("LSL by register 32 carry lost","carry = n < 32 ? bit(v, 32 - n) : (n == 32 && bit(v, 0));","carry = n < 32 ? bit(v, 32 - n) : false;"),
 ("Shift register uses 9 bits","first_cycle_reg(rs)) & 0xFF;","first_cycle_reg(rs)) & 0x1FF;"),
-("Rs = 0 clears carry by default","test 5 Q2, s = 0\n            // (results/real-aes-compare.md).\n            return v;","test 5 Q2, s = 0\n            // (results/real-aes-compare.md).\n            carry = false;\n            return v;"),
-("ROR above 31 carry 0 at multiples of 32","                        carry = r == 0 && bit(v, 31);","                        carry = false;"),
+("Rs = 0 clears carry by default","test 5, Q2\n            // (docs/arm1-and-aes.md, Part 3(b)).\n            return v;","test 5, Q2\n            // (docs/arm1-and-aes.md, Part 3(b)).\n            carry = false;\n            return v;"),
+("ROR above 31 carry 0 at multiples of 32","                carry = r == 0 && bit(v, 31);","                carry = false;"),
 ("Immediate carry taken without rotate","if (rot != 0) shifter_c = bit(op2, 31);","shifter_c = bit(op2, 31);"),
 ("R15 as Rn carries PSR","if (rn == 15) return pc_from_instruction(by_reg ? 12 : 8);","if (rn == 15) return r15_from_instruction(by_reg ? 12 : 8);"),
 ("R15 as Rm loses PSR","v = r15_from_instruction(by_reg ? 12 : 8);","v = pc_from_instruction(by_reg ? 12 : 8);"),
@@ -67,12 +77,12 @@ F=[
 ("STM R15 ignores switch, +8","value = r15_from_instruction(12);","value = r15_from_instruction(8);"),
 ("Wrapped STRB writes a word (old bug)","        } else {\n            write_bus();\n        }\n        take_abort();","        } else {\n            bus_.write_word(bus_address & ~3u, store_value, false);\n        }\n        take_abort();"),
 ("Post-index does not write back","!pre || wb_bit","wb_bit"),
-("Address check uses the base","C6 (results/real-aes-compare.md).\n    if (address & kBadAddress) {","C6 (results/real-aes-compare.md).\n    if (base & kBadAddress) {"),
-("LDR fault writes base back","        // test 7 C4 to C6 (results/real-aes-compare.md).\n        enter(","        // test 7 C4 to C6 (results/real-aes-compare.md).\n        if (writeback && rn != 15) reg(rn) = moved;\n        enter("),
+("Address check uses the base","test 7\n    // (docs/arm1-and-aes.md, Part 3(b)).\n    if (address & kBadAddress) {","test 7\n    // (docs/arm1-and-aes.md, Part 3(b)).\n    if (base & kBadAddress) {"),
+("LDR fault writes base back","        // test 7 (docs/arm1-and-aes.md, Part 3(b)).\n        enter(","        // test 7 (docs/arm1-and-aes.md, Part 3(b)).\n        if (writeback && rn != 15) reg(rn) = moved;\n        enter("),
 ("STM base written after all transfers","            if (first && writeback) write_back(new_base);\n            first = false;\n        }\n        next_fetch_sequential_ = false;","            first = false;\n        }\n        if (writeback) write_back(new_base);\n        next_fetch_sequential_ = false;"),
 ("Block start address inverted","lowest + (pre == up ? 4 : 0)","lowest + (pre != up ? 4 : 0)"),
 ("STM ^ ignores user bank","value = user_bank ? regs_[kBank[kUser][i]] : reg(i);","value = reg(i);"),
-("Q6 writeback to current bank","((user_bank || pc_only_user_bank) ? regs_","(user_bank ? regs_"),
+("STM^ writeback to the current bank","(user_bank ? regs_[kBank[kUser][rn]] : reg(rn)) = value;","(false ? regs_[kBank[kUser][rn]] : reg(rn)) = value;"),
 ("LDM fault loads the PC","if (r15_loaded && !faulted) {","if (r15_loaded) {"),
 ("LDM fault leaves base as loaded","            if (writeback) {\n                write_back(new_base);\n            } else if (!complete) {","            if (!complete) {"),
 ("Alternative does not restore base","                reg(rn) = base;\n            }\n        }\n\n        // DOC, SW p.40","            }\n        }\n\n        // DOC, SW p.40"),
@@ -109,16 +119,15 @@ F=[
 ('AesMemory.cpp','ROM no repeat by default','(addr & kRegion) & (kRomBytes - 1), true}','addr & kRegion, (addr & kRegion) < kRomBytes}'),
 ('AesMemory.cpp','Tube select wrong bits','return (addr >> 2) & 7; }','return (addr >> 1) & 7; }'),
 ('AesMemory.cpp','Upper Tube half selected','const bool lower = !(addr & kUpperHalf);','const bool lower = true;'),
-('AesMemory.cpp','Region 10 abort on writes too','    const Target target = start_write(addr, seq);\n    if (target.kind == Kind::Tube) {\n        suspect();','    const Target target = start_write(addr, seq);\n    if (target.kind == Kind::Region10 && opt_.region10_read == AesOptions::Region10Read::Abort) abort_line = true;\n    if (target.kind == Kind::Tube) {\n        suspect();'),
 ('AesMemory.cpp','Absent write kept','} else if (target.kind == Kind::Ram && target.fitted) {\n        // ram.absent_write','} else if (target.kind == Kind::Ram) {\n        // ram.absent_write'),
 ('AesMemory.cpp','ROM write suspect dropped','    if (target.kind == Kind::Rom) suspect();\n',''),
 ('AesMemory.cpp','Words big-endian','return bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16 | uint32_t(bytes[at + 3]) << 24;','return bytes[at + 3] | bytes[at + 2] << 8 | bytes[at + 1] << 16 | uint32_t(bytes[at]) << 24;'),
 ('AesTiming.cpp','S costs 2','const int kS = 3, kN = 6;','const int kS = 2, kN = 6;'),
 ('AesTiming.cpp','PAL clock 2 ticks','const int kPalClock = 3;','const int kPalClock = 2;'),
 ('AesTiming.cpp','Refresh any cycle','if (refresh_can_start && ticks_ >= next_refresh_)','if (ticks_ >= next_refresh_)'),
-('AesTiming.cpp','Refresh period restarts','while (next_refresh_ <= ticks_) next_refresh_ += opt_.time_refresh_period;','next_refresh_ = ticks_ + opt_.time_refresh_period;'),
+('AesTiming.cpp','Refresh period restarts','while (next_refresh_ <= ticks_) next_refresh_ += opt_.time_refresh_period;\n        under_internal_ = false;','next_refresh_ = ticks_ + opt_.time_refresh_period;\n        under_internal_ = false;'),
 ('AesTiming.cpp','Block size 16 words','(last_addr_ & kBlockWordBits) == kBlockWordBits;','(last_addr_ & 0x3C) == 0x3C;'),
-('AesTiming.cpp','Internal blocks refresh','pass(kS, !is_ram(place) || !seq || block_end);','pass(kS, false);'),
+('AesTiming.cpp','Internal blocks refresh','const bool can_start = !is_ram(place) || block_end;','const bool can_start = false;'),
 ('AesMemory.cpp','Strict: RAM repeats allowed','const bool in_ram = addr < fitted_bytes_;','const bool in_ram = addr < 0x1000000;'),
 ('AesMemory.cpp','Strict: one byte too many of RAM','const bool in_ram = addr < fitted_bytes_;','const bool in_ram = addr <= fitted_bytes_;'),
 ('AesMemory.cpp','Strict: Tube repeats allowed','addr < kTube + kTubeBytes;','addr < kTube + 2 * kTubeBytes;'),
@@ -129,20 +138,18 @@ F=[
 ('AesMemory.cpp','Strict on from reset, before user mode','    strict_on_ = false;\n','    strict_on_ = opt_.abort == AesOptions::MachineAbort::Strict;\n'),
 ('AesMemory.cpp','Strict checks only while in user mode','if (strict_on_ && outside_strict_map(addr)) {','if (strict_on_ && user_mode && outside_strict_map(addr)) {'),
 ('AesTiming.cpp','Sequential ROM and Tube get S','int cost = (ram && seq && !breaks) ? kS : kN;','int cost = (seq && !breaks) ? kS : kN;'),
-('AesTiming.cpp','Internal in RAM always starts refresh','pass(kS, !is_ram(place) || !seq || block_end);','pass(kS, true);'),
+('AesTiming.cpp','Internal in RAM always starts refresh','const bool can_start = !is_ram(place) || block_end;','const bool can_start = true;'),
 ('AesTiming.cpp','Internal block end at the wrong word','(addr & kBlockWordBits) == kBlockWordBits','(addr & kBlockWordBits) == 0'),
-('AesTiming.cpp','Internal ignores a tied SEQ','const bool seq = opt_.time_links != AesOptions::Links::SeqTied;','const bool seq = true;'),
-('AesTiming.cpp','Internal treated as RAM everywhere','pass(kS, !is_ram(place) || !seq || block_end);','pass(kS, !seq || block_end);'),
+('AesTiming.cpp','Internal treated as RAM everywhere','const bool can_start = !is_ram(place) || block_end;','const bool can_start = block_end;'),
 ('AesMemory.cpp','No ROM wait under the latch','if (boot_latch_ && !(addr & kA24)) return Place::Rom;',''),
 ('AesMemory.cpp','Latch wait region 00 only','if (boot_latch_ && !(addr & kA24)) return Place::Rom;','if (boot_latch_ && (addr & kAddress) >> 24 == 0) return Place::Rom;'),
 ('AesMemory.cpp','Region 10 timed as RAM','    return Place::Nothing;\n','    return Place::Ram;\n'),
 ('AesMemory.cpp','Tube timed as ROM','return Place::Tube;','return Place::Rom;'),
 ('AesMemory.cpp','ROM timed as nothing','if (target.kind == Kind::Rom) return Place::Rom;\n',''),
 ('AesMemory.cpp','Internal drops the address','timing_.internal_cycle(place_of(decode(addr, false), addr), addr);','timing_.internal_cycle(AesTiming::Place::Ram, 0);'),
-('AesMemory.cpp','Region 10 abort ignores off','opt_.region10_read == AesOptions::Region10Read::Abort && !abort_tied()) abort_line = true;','opt_.region10_read == AesOptions::Region10Read::Abort) abort_line = true;'),
 ('AesMemory.cpp','access.check abort ignores off','if (opt_.access_check == AesOptions::MachineCheck::Abort && !abort_tied()) abort_line = true;','if (opt_.access_check == AesOptions::MachineCheck::Abort) abort_line = true;'),
 ('AesMemory.cpp','Tube byte ignores the lane','return (word >> (8 * (target.offset & 3))) & 0xFF;\n}\n\n// boot.latch','return word & 0xFF;\n}\n\n// boot.latch'),
-('AesMemory.cpp','Tube lanes read 0','(undriven() & ~0xFFu) |',''),
+('AesMemory.cpp','Tube lanes read 0','(undriven() & ~0xFFu) |','',2),
 ('AesMemory.cpp','Tube Undefined ignored on writes','uint8_t(low_byte ? value : undriven())','uint8_t(value)'),
 ('AesMemory.cpp','Tube Undefined ignored on reads','value = opt_.tube_width == AesOptions::TubeWidth::LowByte ? lanes : undriven();','value = lanes;'),
 ('AesMemory.cpp','Last bus misses writes','    last_bus_ = value;\n}\n','}\n'),
@@ -173,7 +180,7 @@ F=[
 # Faults 140-144: the ARM1-versus-ARM2 audit (3 Nov 2026).
 ("FIQ banks R8 and R9, as the ARM2","{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 18, 19}","{0, 1, 2, 3, 4, 5, 6, 7, 20, 21, 15, 16, 17, 18, 19}"),
 ("MRC and MCR taken as SWI","const bool is_undefined = top >= 0xC && top != 0xF;","const bool is_undefined = top >= 0xC && top != 0xF && !(top == 0xE && bit(ir, 4));"),
-("MUL encoding multiplies, as the ARM2","        if (by_reg && bit(ir, 7) && opt_.enc_a_bit7","        if (by_reg && bit(ir, 7) && ((ir >> 5) & 3) == 0 && (ir & 0x0FC00000) == 0) { reg(rn) = reg(ir & 15) * reg((ir >> 8) & 15); return; }\n        if (by_reg && bit(ir, 7) && opt_.enc_a_bit7"),
+("MUL encoding multiplies, as the ARM2","        by_reg = bit(ir, 4);\n","        by_reg = bit(ir, 4);\n        if (by_reg && bit(ir, 7) && ((ir >> 5) & 3) == 0 && (ir & 0x0FC00000) == 0) { reg(rn) = reg(ir & 15) * reg((ir >> 8) & 15); return; }\n"),
 # Faults 145-146: the OSBGET and OSBPUT reply bytes. They are caught by the server tests test_bget_reply_bytes and
 # test_bput_reply_is_7f; tools/fault-check.py runs only the headless tests, so it may show them MISSED.
 ('AesMemory.cpp','R2 data reads lose bit 7','(undriven() & ~0xFFu) | tube_.read(tube_register(addr));','(undriven() & ~0xFFu) | (tube_.read(tube_register(addr)) & (tube_register(addr) == 3 ? 0x7F : 0xFF));'),
@@ -192,4 +199,15 @@ F=[
 ('beebium/AesTube.cpp','Breakpoint asked one instruction early','stops_->before_instruction(((core_.r15() & ArmCore::kPcMask) - 8)','stops_->before_instruction(((core_.r15() & ArmCore::kPcMask) - 4)'),
 ('beebium/AesDebug.cpp','Watchpoint address cut to 16 bits','const uint32_t at = addr + uint32_t(i);','const uint32_t at = (addr + uint32_t(i)) & 0xFFFF;'),
 ('beebium/AesTube.cpp','Step: IRQ wired to PNMI','    core_.set_irq(ula_.pirq());\n    core_.set_fiq(ula_.pnmi_level());\n    core_.step();','    core_.set_irq(ula_.pnmi_level());\n    core_.set_fiq(ula_.pnmi_level());\n    core_.step();'),
+# Faults 152-161: the board's corrections in 2.2.0 (step 14.8, 2 Dec 2026), each caught by its new unit test.
+("LDM of one register costs no more","        if (count == 1) {","        if (count == 0) {"),
+("Every LDM costs one S more","        if (count == 1) {","        if (count >= 1) {"),
+('AesTiming.cpp','Refresh under an internal cycle nets 9','opt_.time_refresh_cost > kPalClock ? opt_.time_refresh_cost - kPalClock : 0','opt_.time_refresh_cost'),
+('AesTiming.cpp','Refresh under an internal cycle nets 6 before an S cycle too','const bool started_under = under_internal_ && !seq;','const bool started_under = under_internal_;'),
+('AesTiming.cpp','Refresh starts under every internal cycle','if (load_pc && !can_start','if (!can_start'),
+("LDR into another register marked as a load into R15","        if (rd == 15) {\n            bus_.internal_load_pc","        if (true) {\n            bus_.internal_load_pc"),
+("Mode change: first-cycle reads not ORed","    or_kept_in_new_ = true;","    or_kept_in_new_ = false;"),
+("LDM PC^ writeback to the user bank","    const bool user_bank = privileged && psr_bit && !load;","    const bool user_bank = privileged && psr_bit && (!load || list == 0x8000);"),
+("LDM^ loads the user bank, R15 not in the list","    const bool user_bank = privileged && psr_bit && !load;","    const bool user_bank = privileged && psr_bit && (!load || !bit(list, 15));"),
+('AesMemory.cpp','Region 10 reads nothing','    if (target.kind == Kind::Region10) return last_bus_;','    if (target.kind == Kind::Region10) return undriven();'),
 ]

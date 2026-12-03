@@ -13,13 +13,14 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # fault-check.py, puts each known fault in a copy and checks the tests notice
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # Puts each known fault into a copy of the plugin code and checks that the tests notice.
 # Run from the project folder: python3 -u tools/fault-check.py | tee results/fault-check.log
 # Give fault numbers to run only those: python3 -u tools/fault-check.py 99 100
 # Works in a scratch folder, never on acorn-aes-coprocessor/. Takes about 20 minutes in full. Paths:
 # tools/paths.sh. The ROM must be there and the run is strict: a skipped test catches nothing.
+# Each fault's text must match as often as its entry says (once unless stated), or nothing runs.
 
 import glob, hashlib, importlib.util, os, pathlib, shutil, subprocess, sys, time
 
@@ -61,6 +62,27 @@ sources = {f: open(f).read() for f in glob.glob("*.cpp") + ["beebium/AesTube.cpp
 for f in sorted(sources):
     print("sha1", hashlib.sha1(sources[f].encode()).hexdigest(), f)
 print("faults", len(faults.F), flush=True)
+
+
+def entry(fault):
+    """(file, name, text, new text, matches): a last item that is a number is the count of matches."""
+    expected = fault[-1] if isinstance(fault[-1], int) else 1
+    fault = fault[:-1] if isinstance(fault[-1], int) else fault
+    return (*(fault if len(fault) == 4 else ("ArmCore.cpp", *fault)), expected)
+
+
+# Before anything is built or planted: a text that matches more or less often than its entry says
+# could plant the fault in the wrong place, or nowhere, without a word.
+wrong = []
+for number, fault in enumerate(faults.F, 1):
+    file, name, old, new, expected = entry(fault)
+    found = sources[file].count(old)
+    if found != expected:
+        wrong.append(f"fault {number} ({name}): its text matches {found} times in {file}, not {expected}")
+if wrong:
+    sys.exit("Stopped, nothing planted. Lengthen the text in tools/fault-list.py, or state its count:\n"
+             + "\n".join(wrong))
+print("match counts: every fault as its entry says", flush=True)
 for t in glob.glob("tests/test_*.cpp") + list(sources):
     subprocess.check_call(["clang++", *flags, "-c", t, "-o", t[:-4] + ".o"])
 # Beebium's Tube chip and its debugger interface (for AesDebug) are apparatus, linked and never
@@ -98,11 +120,7 @@ chosen = [int(n) for n in sys.argv[1:]]
 for number, fault in enumerate(faults.F, 1):
     if chosen and number not in chosen:
         continue
-    file, name, old, new = fault if len(fault) == 4 else ("ArmCore.cpp", *fault)
-    if old not in sources[file]:
-        print(number, "NOT FOUND", name, flush=True)
-        not_run.append(number)
-        continue
+    file, name, old, new, _ = entry(fault)
     state, failed, info = build_and_run(file, sources[file].replace(old, new, 1))
     if state == "compile":
         print(number, "COMPILE FAIL", name, info, flush=True)

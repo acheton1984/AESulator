@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_tube_log.cpp, tests the counting wrapper
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // The counting wrapper: a tool in test builds only (USER, 1 Nov 2026; 2 Nov 2026). These say
 // only what it records; what the programs do is read from its logs.

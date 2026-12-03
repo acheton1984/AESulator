@@ -11,31 +11,28 @@
 # If not, see <https://www.gnu.org/licenses/>.
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
-# test_server.py, tests the plugin in the built server
-# version 2.0.0, 20 November 2026.
+# test_aes_server.py, tests the plugin in the built server
+# version 2.2.0, 2 December 2026.
 
 """The AES in a real Beebium server, started the way a user starts it.
 
-Always names the built server (notes/beebium-baseline.md): nothing is discovered. Tied to the
-ROM through aes-banner, the one shared check.
+Always names the built server: nothing is discovered. Tied to the
+ROM through aes_host.expected_banner, RomCheck.hpp's check.
 Run with run-server-tests.sh. Says what Beebium's server does with the plugin; a result here
 is not evidence of what an AES does.
 """
 import json
 import os
 import subprocess
-from pathlib import Path
-
 import pytest
 
-from aes_host import DFS, ROM, SERVER, Aes, expected_banner, fact, need_rom
+from aes_host import DFS, PLUGIN_FOLDER, ROM, SERVER, Aes, expected_banner, fact, launch, need_rom
 
-from beebium.client import Beebium
 from beebium.client.screen import read_mode7_screen, screen_contains
 
-MANIFEST = Path(os.environ.get("AES_PLUGIN_DIR", ".")) / "manifest.json"
-# DOC, profile host.model: BBC B with the 1770. The host's Tube code is in the filing system
-# ROM, so one must be fitted (DOC, Beebium's docs/tube-subsystem.md). DFS 2.26 for now: the profile's
+MANIFEST = PLUGIN_FOLDER / "manifest.json"
+# A BBC B with the 1770. The host's Tube code is in the filing system
+# ROM, so one must be fitted (DOC, Beebium's docs/tube-subsystem.md). DFS 2.26 for now:
 # ADFS 1.30, and ADFS with DFS, are tried outside these tests, on the owner's own discs.
 HOST = ["--fdc", "acorn-1770", "--sideways", f"slot=14:type=rom:image={DFS}"]
 BOOT_SECONDS = 10.0
@@ -51,7 +48,7 @@ def server(*arguments):
 
 
 def banner_shows(extra_args, text):
-    with Beebium.launch(server=SERVER, extra_args=extra_args, startup_timeout=20.0) as bbc:
+    with launch(extra_args) as bbc:
         seen = bbc.run_until_or_timeout(lambda: screen_contains(bbc, text), emulated_seconds=BOOT_SECONDS)
         if not seen:
             print("\n".join(read_mode7_screen(bbc)))
@@ -60,7 +57,7 @@ def banner_shows(extra_args, text):
 
 def test_host_has_a_filing_system():
     """Without this the banner test would fail on any plugin, and say nothing about ours."""
-    with Beebium.launch(server=SERVER, extra_args=HOST, startup_timeout=20.0) as bbc:
+    with launch(HOST) as bbc:
         assert bbc.run_until_or_timeout(lambda: screen_contains(bbc, "Acorn 1770 DFS"), emulated_seconds=BOOT_SECONDS)
 
 
@@ -106,11 +103,28 @@ def test_strict_reaches_the_plugin(setting, shown, not_shown):
     assert shown in out and not_shown not in out, out
 
 
+def ships_a_rom():
+    """Whether this copy of the plugin ships a ROM: Beebium's does, AESulator's own does not."""
+    return "roms" in json.loads(MANIFEST.read_text())
+
+
 def test_rom_is_required():
     """USER, Plugin option 4: none bundled, so no ROM named means no machine."""
+    if ships_a_rom():
+        pytest.skip("this copy of the plugin ships a ROM, so --tube-aes alone boots it")
     done = server(*HOST, "--tube-aes")
     assert done.returncode != 0
     assert "'rom'" in done.stdout + done.stderr
+
+
+def test_bundled_rom_is_the_default():
+    """The Executive ROM ships with Beebium's copy of the plugin, so --tube-aes alone boots it."""
+    if not ships_a_rom():
+        pytest.skip("this copy of the plugin ships no ROM")
+    if os.environ.get("BEEBIUM_AES_ROM_FILEPATH"):
+        pytest.skip("BEEBIUM_AES_ROM_FILEPATH names another image than the bundled one")
+    need_rom()
+    assert banner_shows(HOST + ["--tube-aes"], expected_banner(4))
 
 
 def test_short_rom_refused(tmp_path):

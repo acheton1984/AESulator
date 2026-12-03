@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmCore.cpp, the ARM1 processor core
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // The ARM1 processor: it runs one instruction at a time and takes exceptions. It knows nothing
 // of the AES board. Every memory access goes out through ArmBus (ArmCore.hpp), the interface the
@@ -139,11 +139,12 @@ void ArmCore::use_banks_of_current_mode() {
     bus_.user_mode = (r15_ & 3) == kUser;
     bank_ = kBank[r15_ & 3];
     first_cycle_bank_ = bank_;
+    or_kept_in_new_ = false;
 }
 
 // Writes the flags and, outside user mode, the interrupt masks and the mode; in user mode only the
-// flags change. A mode change does not take full effect at once: the switch cpu.mode_delay says
-// which bank the next instruction uses. `jumping` is true when the same instruction also jumps.
+// flags change. A mode change does not take full effect at once: the next instruction's first
+// cycle reads both banks (below). `jumping` is true when the same instruction also jumps.
 void ArmCore::write_psr(uint32_t value, bool jumping) {
     const int old_mode = r15_ & 3;
     const uint32_t mask = old_mode == kUser ? kUserPsr : kAllPsr;
@@ -151,21 +152,21 @@ void ArmCore::write_psr(uint32_t value, bool jumping) {
     bus_.user_mode = (r15_ & 3) == kUser;
     if (int(r15_ & 3) == old_mode) return;
 
-    // With a jump, or with no delay chosen, the new mode's banks are used from the next
-    // instruction on.
-    if (jumping || opt_.mode_delay == ArmOptions::ModeDelay::None) {
+    // With a jump, the new mode's banks are used from the next instruction on.
+    if (jumping) {
         mode_just_changed_ = false;
         use_banks_of_current_mode();
         return;
     }
-    // Otherwise the next instruction keeps the old bank. step() switches the banks after it.
+    // Otherwise the next instruction is the one just after the change; step() ends the delay
+    // after it. A first-cycle read of a banked register gives the OR of the old and new banks'
+    // registers, kept in the new bank (first_cycle_reg, ArmCore.hpp); everything else uses the
+    // new bank. Decided by the real AES, test 26 D1 to D3 (docs/arm1-and-aes.md, B6; HARDWARE.md,
+    // section 9).
     mode_just_changed_ = true;
-    // ReadsOldWritesNew: the next instruction's first-cycle reads use the old bank, and the rest
-    // of it the new one.
-    if (opt_.mode_delay == ArmOptions::ModeDelay::ReadsOldWritesNew) {
-        first_cycle_bank_ = bank_;
-        bank_ = kBank[r15_ & 3];
-    }
+    first_cycle_bank_ = bank_;
+    bank_ = kBank[r15_ & 3];
+    or_kept_in_new_ = true;
 }
 
 // Reads and clears the bus's abort line. The board raises it during one bus cycle, so the core
@@ -272,8 +273,8 @@ void ArmCore::step() {
         execute(ir);
     }
 
-    // The delay set by cpu.mode_delay lasts one instruction. Unless that instruction was the one
-    // that changed mode, the banks follow the mode again from here.
+    // The delay after a mode change (write_psr) lasts one instruction. Unless that instruction was
+    // the one that changed mode, the banks follow the mode again from here.
     if (mode_just_changed_) {
         mode_just_changed_ = false;
     } else {
@@ -326,7 +327,7 @@ uint32_t ArmCore::shifted_rm(uint32_t ir, bool& carry) {
     const int type = (ir >> 5) & 3;
     const bool by_reg = bit(ir, 4);
     // R15 reads + 12 after a shift by a register (see the map). Rs is read in the first cycle and
-    // Rm in the second, which matters only just after a mode change (cpu.mode_delay).
+    // Rm in the second, which matters only just after a mode change (write_psr).
     uint32_t v;
     if (rm == 15) {
         v = r15_from_instruction(by_reg ? 12 : 8);
@@ -353,8 +354,8 @@ uint32_t ArmCore::shifted_rm(uint32_t ir, bool& carry) {
         // Only the bottom byte of Rs counts. R15 as Rs is the PC alone, + 8.
         n = (rs == 15 ? pc_from_instruction(8) : first_cycle_reg(rs)) & 0xFF;
         if (n == 0) {
-            // A register amount of 0 changes nothing and keeps the carry; see test 5 Q2, s = 0
-            // (results/real-aes-compare.md).
+            // A register amount of 0 changes nothing and keeps the carry: the real AES's test 5, Q2
+            // (docs/arm1-and-aes.md, Part 3(b)).
             return v;
         }
     }
@@ -375,23 +376,10 @@ uint32_t ArmCore::shifted_rm(uint32_t ir, bool& carry) {
             if (n < 32) {
                 carry = bit(v, n - 1);
             } else {
-                // ROR by 32 or more: the carry is set by cpu.ror_reg_carry. RealAes gives bit 31
-                // at 32, 64, 96 and so on, and 0 at other amounts; the other choices give other
-                // rules.
-                switch (opt_.ror_reg_carry) {
-                    case ArmOptions::RorRegCarry::RealAes:
-                        carry = r == 0 && bit(v, 31);
-                        break;
-                    case ArmOptions::RorRegCarry::ZeroAbove31:
-                        carry = false;
-                        break;
-                    case ArmOptions::RorRegCarry::ZeroAtMultiplesOf32:
-                        carry = r != 0 && bit(v, r - 1);
-                        break;
-                    case ArmOptions::RorRegCarry::Arm2:
-                        carry = bit(v, r == 0 ? 31 : r - 1);
-                        break;
-                }
+                // ROR by 32 or more: the carry is bit 31 at 32, 64, 96 and so on, and 0 at every
+                // other amount. Decided by the real AES, test 5 Q2, test 9 and test 24 (no
+                // document gives it; results/real-aes-compare.md; HARDWARE.md section 9).
+                carry = r == 0 && bit(v, 31);
             }
             return ror32(v, r);
         }
@@ -408,9 +396,8 @@ uint32_t ArmCore::rn_value(int rn, bool by_reg) {
 // Data processing. Bit 25 means operand 2 is an immediate; bits 21 to 24 are the operation; bit
 // 20 (S) says whether to set the flags; bits 16 to 19 are Rn, 12 to 15 Rd, and 0 to 11 operand 2:
 // either 8 bits rotated right by twice bits 8 to 11, or a register as shifted_rm reads it.
-// Cycles: its own fetch; one internal cycle more for a shift by a register, and then either the
-// next fetch made non-sequential or a second internal cycle (time.reg_shift_next); a refill if it
-// writes R15.
+// Cycles: its own fetch; one internal cycle more for a shift by a register, and then the next
+// fetch made non-sequential; a refill if it writes R15.
 void ArmCore::exec_data(uint32_t ir) {
     const int op = (ir >> 21) & 15;
     const int rn = (ir >> 16) & 15;
@@ -430,21 +417,15 @@ void ArmCore::exec_data(uint32_t ir) {
         if (rot != 0) shifter_c = bit(op2, 31);
     } else {
         by_reg = bit(ir, 4);
-        // With cpu.enc_a_bit7 set to Traps, a shift by a register with bit 7 set is undefined.
-        if (by_reg && bit(ir, 7) && opt_.enc_a_bit7 == ArmOptions::EncABit7::Traps) {
-            undefined();
-            return;
-        }
+        // Bit 7 of a shift by a register is ignored: an ordinary shift, no trap. Decided by the
+        // real AES, test 5 part 1 (HARDWARE.md section 9, was cpu.enc_a_bit7).
         op2 = shifted_rm(ir, shifter_c);
         if (by_reg) {
             bus_.internal(pc_from_instruction(12));  // DOC, SW p.14: one extra cycle.
-            // A shift by a register takes one cycle more again, by time.reg_shift_next: either
-            // the next fetch is made non-sequential (NFetch) or a second internal cycle is added.
-            if (opt_.time_reg_shift_next == ArmOptions::RegShiftNext::NFetch) {
-                next_fetch_sequential_ = false;
-            } else {
-                bus_.internal(pc_from_instruction(12));
-            }
+            // A shift by a register takes one cycle more again: the next fetch is non-sequential.
+            // Decided by the real AES, test 2 RSH and test 20 (HARDWARE.md section 9, was
+            // time.reg_shift_next).
+            next_fetch_sequential_ = false;
         }
     }
     const uint32_t op1 = rn_value(rn, by_reg);
@@ -509,7 +490,7 @@ void ArmCore::exec_data(uint32_t ir) {
 // 11 are a 12-bit offset; bit 24 means pre-indexed (the offset is added before the access); 23
 // up (add, else subtract); 22 a byte; 21 write the address back to the base; 20 load. Bits 16 to
 // 19 are Rn, the base, and 12 to 15 Rd. Cycles: its own fetch; one internal cycle for an offset
-// shifted by a register (time.ldr_reg_shift); the data cycle, non-sequential; then a load adds an
+// shifted by a register; the data cycle, non-sequential; then a load adds an
 // internal cycle and the next fetch is sequential, while after a store it is not; a refill if R15
 // is written. In the post-indexed forms bit 21 is T (LDRT, STRT); nothing here uses it.
 void ArmCore::exec_single(uint32_t ir) {
@@ -519,17 +500,12 @@ void ArmCore::exec_single(uint32_t ir) {
     const int rd = (ir >> 12) & 15;
     const bool by_reg = has_rm && bit(ir, 4);
 
-    // An offset shifted by a register with bit 7 set: undefined if cpu.enc_a_bit7 is Traps, as in
-    // data processing.
-    const bool bit7_traps = bit(ir, 7) && opt_.enc_a_bit7 == ArmOptions::EncABit7::Traps;
-    if (by_reg && bit7_traps) {
-        undefined();
-        return;
-    }
+    // Bit 7 of an offset shifted by a register is ignored, as in data processing.
     bool carry_for_rrx = r15_ & kFlagC;
     const uint32_t offset = has_rm ? shifted_rm(ir, carry_for_rrx) : ir & 0xFFF;
-    // time.ldr_reg_shift set to OneS: an offset shifted by a register costs one internal cycle.
-    if (by_reg && opt_.time_ldr_reg_shift == ArmOptions::LdrRegShiftTime::OneS) {
+    // An offset shifted by a register costs one internal cycle (DOC, SW85 p.21). Decided by the
+    // real AES, test 5 Q4 (HARDWARE.md section 9, was time.ldr_reg_shift).
+    if (by_reg) {
         bus_.internal(pc_from_instruction(12));
     }
 
@@ -557,8 +533,8 @@ void ArmCore::exec_single(uint32_t ir) {
     };
 
     // An address beyond the ARM's 26 bits is an address exception. The address checked is the
-    // one used: post-indexed, the base before the offset. See test 7 C1, C3, C5,
-    // C6 (results/real-aes-compare.md).
+    // one used: post-indexed, the base before the offset. The real AES's test 7
+    // (docs/arm1-and-aes.md, Part 3(b)).
     if (address & kBadAddress) {
         // The bus cycle still runs, at the low 26 bits, and its result is thrown away. With
         // adx.store_to_load a store runs as a read, so nothing is written.
@@ -568,8 +544,8 @@ void ArmCore::exec_single(uint32_t ir) {
             write_bus();
         }
         take_abort();
-        // The base is not written back, and R14 is the instruction + 8. See
-        // test 7 C4 to C6 (results/real-aes-compare.md).
+        // The base is not written back, and R14 is the instruction + 8: the real AES's
+        // test 7 (docs/arm1-and-aes.md, Part 3(b)).
         enter(kVecAddress, kSvc, false, pc_from_instruction(8));
         return;
     }
@@ -600,7 +576,12 @@ void ArmCore::exec_single(uint32_t ir) {
             enter(kVecDataAbort, kSvc, false, pc_from_instruction(8));
             return;
         }
-        bus_.internal(pc_from_instruction(12));
+        // The internal cycle; after a load into R15 it is marked for time.refresh_internal.
+        if (rd == 15) {
+            bus_.internal_load_pc(pc_from_instruction(12));
+        } else {
+            bus_.internal(pc_from_instruction(12));
+        }
         write_base();
         // A load into R15 writes the PC only, never the flags or mode.
         if (rd == 15) {
@@ -644,18 +625,14 @@ void ArmCore::exec_block(uint32_t ir) {
     // In user mode the S bit is ignored.
     const int start_mode = r15_ & 3;
     const bool privileged = start_mode != kUser;
-    // With S and outside user mode, STM uses the user bank, and so does LDM without R15 if
-    // cpu.ldm_user_bank is set.
-    const bool user_bank = privileged && psr_bit &&
-                           (load ? !bit(list, 15) && opt_.ldm_user_bank : true);
-    // LDM with S of R15 alone, with writeback: cpu.ldm_pc_wb set to UserBank writes the user
-    // bank's base back.
-    const bool pc_only_user_bank = load && privileged && psr_bit && list == 0x8000 && rn != 15 &&
-                    kBank[start_mode][rn] != rn &&
-                    opt_.ldm_pc_wb == ArmOptions::LdmPcWb::UserBank;
+    // With S and outside user mode, STM uses the user bank. LDM with S uses the bank of the mode
+    // it runs in, as if there were no S, and so does its writeback, R15 in the list or not.
+    // Decided by the real AES, test 26 Q10, Q6I and Q6S, with 15 Nov's test 11 and Q6
+    // (HARDWARE.md section 9, was cpu.ldm_user_bank and cpu.ldm_pc_wb).
+    const bool user_bank = privileged && psr_bit && !load;
     // Writes the new base back, to the user bank's base whenever the transfer uses the user bank.
     const auto write_back = [&](uint32_t value) {
-        ((user_bank || pc_only_user_bank) ? regs_[kBank[kUser][rn]] : reg(rn)) = value;
+        (user_bank ? regs_[kBank[kUser][rn]] : reg(rn)) = value;
     };
 
     // With R15 as the base, the flags and mode are part of the address, and R15 reads + 8.
@@ -746,8 +723,19 @@ void ArmCore::exec_block(uint32_t ir) {
             }
         }
         if (!stopped && waiting >= 0) land(waiting, waiting_value);
-        // The internal cycle after the last word.
-        bus_.internal(pc_from_instruction(12));
+        // The internal cycle after the last word; with R15 in the list it is marked for
+        // time.refresh_internal.
+        if (bit(list, 15)) {
+            bus_.internal_load_pc(pc_from_instruction(12));
+        } else {
+            bus_.internal(pc_from_instruction(12));
+        }
+        // An LDM of one register costs one S cycle more, as an LDM of two would. Decided by the
+        // real AES, tests 21, 28 and 29 (docs/arm1-and-aes.md, B11). Which cycle it is, is not
+        // known; it is charged as a second internal cycle.
+        if (count == 1) {
+            bus_.internal(pc_from_instruction(12));
+        }
 
         // After a fault the base is updated even if the list loaded over it. Without writeback,
         // StopOverwriting puts the old base back.

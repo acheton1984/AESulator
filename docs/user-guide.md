@@ -2,7 +2,7 @@
 
 ## What it is
 
-The plugin adds the Acorn ARM Evaluation System (AES) to the Beebium BBC Micro emulator. The AES was Acorn's 1986 second processor for the BBC Micro, built around the ARM1, the first ARM chip. It connects through the Tube, and here it attaches to Beebium's own Tube. The AES's own control program, the Executive, comes from a ROM image you supply. Links to the ROM, the manuals and the system discs are at the foot of this guide, under "Where to find things". The known images, and which ones the tests know, are in the table under "Executive ROM images".
+The plugin adds the Acorn ARM Evaluation System (AES) to the Beebium BBC Micro emulator. The AES was Acorn's 1986 second processor for the BBC Micro, built around the ARM1, the first ARM chip. It connects through the Tube, and here it attaches to Beebium's own Tube. The AES's own control program, the Executive, comes from a ROM image: Beebium includes one, or you can name your own. Links to the ROM, the manuals and the system discs are at the foot of this guide, under "Where to find things". The known images, and which ones the tests know, are in the table under "Executive ROM images".
 
 ## How accurate it aims to be
 
@@ -22,22 +22,22 @@ The tests check that the plugin behaves as Acorn's documents say, and that real 
 
 ## Running it
 
-Tested with Beebium 0.20.1. How to build it first: `BUILDING.md`, at the top of the package.
+Tested with Beebium 0.24.1. How to build it first: `BUILDING.md`, at the top of the package.
 
 Add one option to Beebium's command line:
 
 ```
---tube-aes rom=<file>[:ram=2|4][:abort=off|strict]
+--tube-aes [rom=<file>][:ram=2|4][:abort=off|strict]
 ```
 
-The wording for each setting is taken from the plugin's manifest:
+The wording for each setting is taken from the plugin's manifest; the `rom` setting's is Beebium's, which its copy of the manifest keeps:
 
-- **`rom`**, "Executive ROM": "The AES Executive ROM: a 16 KB image, as a path. Beebium does not supply one." Required: always give `rom=<file>`. Without it the server stops with "missing required parameter 'rom'". The tests are built on the ROM with SHA-1 `f86bbc4894e62725b8ef22d44e7f44d37c98ac14`; inside, it reads "Executive version 1.00 (14th August 1986)".
+- **`rom`**, "Executive ROM": "The AES Executive ROM: a 16 KB image, as a path, or the name of a ROM this coprocessor ships". Default `acorn-aes-executive_1_00.rom`, the ROM Beebium includes, with SHA-1 `f86bbc4894e62725b8ef22d44e7f44d37c98ac14`; inside, it reads "Executive version 1.00 (14th August 1986)". The tests are built on that image.
 
   Where the ROM file can be: `rom=` takes a full path, or a path relative to the folder the server was started in. With the commands in `BUILDING.md`, that is Beebium's folder.
   - A full path works from any folder.
-  - A bare file name works when the file is in the folder the server was started in. Started from another folder, the server stops with `Error: AES: no file at myrom.rom`.
-  - With no `rom=` at all, the server stops with `Error: --tube-aes: missing required parameter 'rom'`, followed by the setting's description.
+  - A bare file name works when the file is in the folder the server was started in. Started from another folder, the server stops with `Error: acorn-aes-coprocessor rom 'myrom.rom' is not a rom this extension ships (for a file of your own, give its path, e.g. ./myrom.rom)`.
+  - `rom=acorn-aes-executive_1_00.rom`, or no `rom=` at all, uses the ROM Beebium includes, from any folder.
 - **`ram`**, "Memory": "How much memory the AES has." Default `4`.
   - `2`, "2 MB": "The AES with its memory card removed."
   - `4`, "4 MB": "The standard AES."
@@ -51,11 +51,15 @@ Example, with a DFS ROM in slot 14:
 beebium-model-b --fdc acorn-1770 --sideways slot=14:type=rom:image=acorn-dfs_2_26.rom --tube-aes "rom=/path/to/your/rom"
 ```
 
+Or, with the ROM Beebium includes, `--tube-aes` alone.
+
 `beebium-model-b-plus` also works without the DFS options, because it loads the DFS itself; the tests don't cover it.
 
 On boot, the screen should show the AES banner, `ARM Second Processor 4096K`, and the `A*` prompt.
 
-The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.0.0, built with Beebium 0.20.1`.
+The AES also boots on Beebium's Master 128, `beebium-master-128`, with MOS 3.20 and with MOS 3.50 (the `master-128-mos-3-50` preset), on the external Tube.
+
+The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.2.0`.
 
 ## The debugger
 
@@ -188,6 +192,9 @@ A ROM facts file is a small text file of known facts about one Executive ROM: wh
 
 ## Where to find things
 
+This package includes no Executive ROM. Beebium 0.24.1 includes one, the 1.00 image of 14th August 1986 (`f86bbc48`), and uses it when you name no other.
+
+- **This package's documents:** [the README](../README.md); [building and checking](../BUILDING.md); [the design document](arm1-and-aes.md), on the ARM1 and the AES board and how each behaviour was decided; [the tests](../acorn-aes-coprocessor/README.md).
 - **The ROM:** the Stardot thread "Arm Eval System: Executive ROM Variants", <https://stardot.org.uk/forums/viewtopic.php?t=31805>, lists the known versions. The plugin takes any 16 KB image you supply. Other places that hold the images:
   - <https://acorn.huininga.nl/pub/roms/Acorn/ARM%20Evaluation%20Kit%20Second%20Processor/>
   - <https://acorn.huininga.nl/pub/unsorted/roms/>

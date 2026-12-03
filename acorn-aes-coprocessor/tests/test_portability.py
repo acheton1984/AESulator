@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_portability.py, tests the path settings and the ship folder
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 """The paths file, skipping and the strict setting, the ROM facts as Python reads them,
 and the ship folder. None needs a server. Run with run-server-tests.sh. Says nothing of an AES."""
@@ -56,6 +56,12 @@ def test_paths_follow_beebium_from_one_folder(tmp_path):
     assert done.stdout.strip() == "/b/build:/b/build/src/server/beebium-model-b:/b/roms:/b/build/aes"
 
 
+def test_paths_give_beebium_the_rom(tmp_path):
+    """AES_ROM, our one setting for the ROM, reaches the tests under Beebium's name for it."""
+    done = paths(tmp_path, 'echo "$BEEBIUM_AES_ROM_FILEPATH"', BEEBIUM_DIR="/b", AES_ROM="/r/exec.rom")
+    assert done.stdout.strip() == "/r/exec.rom"
+
+
 def test_paths_file_is_read_and_a_set_variable_wins(tmp_path):
     (tmp_path / "aes-paths.sh").write_text(': "${BEEBIUM_DIR:=/from-file}"\n: "${BEEBIUM_BUILD:=/built}"\n')
     assert paths(tmp_path, 'echo "$BEEBIUM_DIR $BEEBIUM_BUILD"').stdout.strip() == "/from-file /built"
@@ -93,7 +99,7 @@ def headless(**env):
 def test_headless_skips_without_a_rom_and_counts():
     done = headless()
     assert done.returncode == 0, done.stdout[-500:]
-    assert "SKIPPED: " in done.stdout and "no ROM: AES_ROM is not set" in done.stdout
+    assert "SKIPPED: " in done.stdout and "no ROM: BEEBIUM_AES_ROM_FILEPATH is not set" in done.stdout
     assert re.search(r"tests, 0 failed, [1-9][0-9]* skipped;", done.stdout)
 
 
@@ -110,15 +116,19 @@ def host(line, **env):
 
 
 def test_host_module_imports_with_nothing_set():
+    """With nothing set, the ROM is the one the plugin ships, if this copy ships one (Beebium's)."""
     done = host("print(aes_host.rom_problem())")
     assert done.returncode == 0, done.stderr
-    assert "no ROM: AES_ROM is not set" in done.stdout
+    if aes_host.BUNDLED_ROM.is_file():
+        assert "no ROM:" not in done.stdout
+    else:
+        assert "no ROM: BEEBIUM_AES_ROM_FILEPATH is not set" in done.stdout
 
 
 def test_unknown_rom_gives_a_plain_reason(tmp_path):
     other = tmp_path / "other.rom"
     other.write_bytes(bytes(0x4000))
-    done = host("print(aes_host.rom_problem())", AES_ROM=str(other))
+    done = host("print(aes_host.rom_problem())", BEEBIUM_AES_ROM_FILEPATH=str(other))
     assert f"no facts file for this ROM, SHA-1 {aes_host.sha1(other)}" in done.stdout
 
 

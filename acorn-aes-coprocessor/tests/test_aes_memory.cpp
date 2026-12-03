@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_memory.cpp, tests the memory map
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // The memory map: boot latch, RAM banks, ROM, region 10, peek.
 
@@ -72,7 +72,7 @@ TEST(mem_latch_any_write, "boot.latch: a Tube or ROM write clears it too (DOC, H
     }
 }
 
-TEST(mem_reset_keeps_ram, "reset sets the latch again and RAM survives (DOC, HW p.35; INF, profile ram.power_on)") {
+TEST(mem_reset_keeps_ram, "reset sets the latch again and RAM survives (DOC, HW p.35; INF, docs/arm1-and-aes.md, B10)") {
     Board b;
     b.mem.write_word(0x8000, 0x55, false);
     b.mem.reset();
@@ -133,6 +133,23 @@ TEST(mem_rom_load, "rom: a file is read at run time; a missing or wrong-sized fi
     CHECK_EQ(mem.read_word(ROM + 0x20, false), 0x23222120);
     CHECK_EQ(mem.load_rom(small), false);
     CHECK_EQ(mem.load_rom(dir + "no-such-file"), false);
+}
+
+TEST(mem_rom_load_folder, "rom: a folder is refused, not thrown on, so the plugin can say why (USER, 1 Nov 2026)") {
+    const std::string folder = std::filesystem::temp_directory_path().string() + "/aes-rom-folder";
+    std::filesystem::create_directories(folder);
+    AesOptions o;
+    AesTiming timing(o);
+    FakeTube tube;
+    AesMemory mem(o, timing, tube);
+    mem.set_rom(test_rom());
+    bool refused = false;
+    try {
+        refused = !mem.load_rom(folder);
+    } catch (const std::exception&) {
+    }
+    CHECK_EQ(refused, true);
+    CHECK_EQ(mem.read_word(ROM + 0x20, false), 0x23222120);  // the old image is kept
 }
 
 TEST(mem_ram_sizes, "ram: fitted banks answer, each 1 MB, chosen by A20, A21 (DOC, HW 5.1.2; USER)") {
@@ -222,33 +239,31 @@ TEST(mem_last_bus, "ram.absent_bank last bus: every read and write counts, Tube 
     CHECK_EQ(b.mem.read_word(REGION10, false), 0xABABABA2);
 }
 
-TEST(mem_region10_default, "region10.read and .write: nothing answers, same value as absent RAM (INF from DOC: RAS and CAS need /A24*/A25, HW 5.1.4; value UNK)") {
+TEST(mem_region10_last_bus, "Region 10 read: the bus's last word, which is the ARM's latest fetch; a byte read takes its lane (the real AES, 15 Nov and 2 Dec 2026: tests 4b and 25; docs/arm1-and-aes.md, B8)") {
     Board b;
     b.clear_latch();
+    b.mem.write_word(0x100, 0xE4810000, false);
+    b.mem.read_word(0x100, false);
+    CHECK_EQ(b.mem.read_word(REGION10, false), 0xE4810000);
+    b.mem.read_word(0x100, false);
+    CHECK_EQ(b.mem.read_byte(REGION10 + 3, false), 0xE4);
+    b.mem.read_word(0x100, false);
+    CHECK_EQ(b.mem.read_byte(REGION10, false), 0x00);
+    // A write there is still lost.
     b.mem.write_word(REGION10 + 0x100, 0x99, false);
-    CHECK_EQ(b.mem.read_word(REGION10 + 0x100, false), 0xFFFFFFFF);
-    CHECK_EQ(b.mem.read_word(0x100, false), 0);
+    CHECK_EQ(b.mem.read_word(0x100, false), 0xE4810000);
 }
 
-TEST(mem_region10_alternatives, "region10: abort and RAM-repeat what-ifs (UTIL 2.3, Brazil p.4); abort needs abort strict (USER, 31 Oct 2026; empty removed, USER, 5 Nov 2026)") {
-    AesOptions o;
-    o.abort = M::MachineAbort::Strict;  // Before user mode, so its own map is not checked (USER, 4 Nov 2026).
-    o.region10_read = M::Region10Read::Abort;
-    Board b(o);
-    CHECK_EQ(b.abort_after_read(REGION10), true);
-    b.mem.write_word(REGION10, 0, false);
-    CHECK_EQ(b.mem.abort_line, false);
+TEST(mem_region10_alternatives, "region10.write: the RAM-repeat what-if (UTIL 2.3, Brazil p.4)") {
     AesOptions p;
-    p.region10_read = M::Region10Read::RamRepeat;
     p.region10_write = M::Region10Write::RamRepeat;
     Board c(p);
     c.clear_latch();
     c.mem.write_word(REGION10 + 0x100, 0x99, false);
     CHECK_EQ(c.mem.read_word(0x100, false), 0x99);
-    CHECK_EQ(c.mem.read_word(REGION10 + 0x100, false), 0x99);
 }
 
-TEST(mem_peek, "peek changes nothing: no latch change, no Tube access, no time (design, notes item 28)") {
+TEST(mem_peek, "peek changes nothing: no latch change, no Tube access, no time (docs/user-guide.md, the debugger's Memory)") {
     Board b;
     const uint64_t before = b.timing.ticks();
     CHECK_EQ(b.mem.peek(ROM + 0x21), 0x21);

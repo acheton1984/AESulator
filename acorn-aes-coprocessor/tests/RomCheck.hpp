@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // RomCheck.hpp, checks a ROM against its facts file
-// version 2.0.0, 20 November 2026.
+// version 2.2.0, 2 December 2026.
 
 // One check, shared by every test tied to a ROM (USER, 1 Nov 2026): the banner tests, the banner
 // tool and the Executive tests. What a test expects of a ROM comes from the facts file named by
@@ -45,9 +45,13 @@ inline std::string sha1_text(const std::vector<uint8_t>& image) {
     return text;
 }
 
-// Empty if AES_ROM is not set or cannot be read: rom_problem then says so.
+// The ROM BEEBIUM_AES_ROM_FILEPATH names, else the one the plugin ships (AES_BUNDLED_ROM_FILEPATH,
+// set by the build). Empty if neither can be read: rom_problem then says so.
 inline std::vector<uint8_t> rom_from_env() {
-    const char* path = getenv("AES_ROM");
+    const char* path = getenv("BEEBIUM_AES_ROM_FILEPATH");
+#ifdef AES_BUNDLED_ROM_FILEPATH
+    if (!path) path = AES_BUNDLED_ROM_FILEPATH;
+#endif
     if (!path) return {};
     std::ifstream file(path, std::ios::binary);
     return std::vector<uint8_t>(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
@@ -72,13 +76,13 @@ inline RomFacts rom_facts_for(const std::vector<uint8_t>& image) {
 
 // Why tests tied to a ROM cannot run on this one; empty if they can.
 inline std::string rom_problem(const std::vector<uint8_t>& image) {
-    if (image.empty()) return "no ROM: AES_ROM is not set, or names no file";
+    if (image.empty()) return "no ROM: BEEBIUM_AES_ROM_FILEPATH is not set, or names no file";
     if (rom_facts_for(image).empty()) return "no facts file for this ROM, SHA-1 " + sha1_text(image);
     return "";
 }
 
 // SRC, ROM bytes at banner_at for the words; the size is the setting ram; the line ends
-// are SRC, Super1:192, 215-232 (notes/test-specs.md, 1.4). Not the source's or UTIL's wording.
+// are SRC, Super1:192, 215-232. Not the source's or UTIL's wording.
 inline std::string expected_banner_words(const std::vector<uint8_t>& image, int ram_mb) {
     std::string words;
     for (size_t at = std::stoul(rom_facts_for(image).at("banner_at"), nullptr, 0); image[at] != 0; at++) words += char(image[at]);

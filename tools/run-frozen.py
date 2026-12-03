@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-frozen.py, runs every program on the frozen test discs
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 """Runs every program on the frozen test discs, each on a fresh boot and its own copy, and
 writes its spool log and a summary to a folder. The test: each program ends and
@@ -58,7 +58,8 @@ if "--rom" in sys.argv:
     at = sys.argv.index("--rom")
     if at + 1 >= len(sys.argv) or len(sys.argv[at + 1]) < 8:
         sys.exit("--rom needs at least 8 hex digits of the SHA-1")
-    os.environ["AES_ROM"] = str(rom_by_hash(sys.argv[at + 1]))
+    # The tests read the ROM under Beebium's name for it, as tools/paths.sh sets it.
+    os.environ["AES_ROM"] = os.environ["BEEBIUM_AES_ROM_FILEPATH"] = str(rom_by_hash(sys.argv[at + 1]))
     del sys.argv[at:at + 2]
     print("ROM", os.environ["AES_ROM"], flush=True)
 

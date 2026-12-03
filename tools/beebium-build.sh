@@ -13,13 +13,15 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # beebium-build.sh, configures and builds Beebium
-# version 2.0.0, 20 November 2026.
+# version 2.2.0, 2 December 2026.
 
 # Configures and builds Beebium. Paths: tools/paths.sh. Libraries kept in a folder of their own,
 # outside the system's, are named by CMAKE_PREFIX_PATH.
 # Use: tools/beebium-build.sh [--copy-from <Beebium folder>]   Stops at the first error.
 # --copy-from makes BEEBIUM_DIR as a working copy, leaving out oracle/ (never read, never built)
-# and .git. Without it, a missing BEEBIUM_DIR is an error: Beebium may have moved.
+# and .git, and keeps Beebium's own copy of the plugin and its Python tests, as released, in
+# AES_SCRATCH/beebium-release for the tripwire's drift check. Without it, a missing BEEBIUM_DIR is
+# an error: Beebium may have moved.
 # Builds Beebium's servers and plugins (target beebium-servers), plus the two things only the
 # server tests use: the plugin with the Tube log, and test_aes_machine.
 # Generator: an existing build folder keeps its own; a new one uses Ninja if it is installed,
@@ -40,6 +42,13 @@ if [ "$1" = --copy-from ]; then
     fi
     mkdir -p "$BEEBIUM_DIR"
     rsync -a --exclude=/oracle --exclude=/.git "$2/" "$BEEBIUM_DIR/"
+    release="$AES_SCRATCH/beebium-release"
+    rm -rf "$release"
+    mkdir -p "$release"
+    [ ! -d "$2/src/extensions/acorn-aes-coprocessor" ] ||
+        cp -R "$2/src/extensions/acorn-aes-coprocessor" "$release/plugin"
+    [ ! -d "$2/clients/beebium-python-client/tests/aes" ] ||
+        cp -R "$2/clients/beebium-python-client/tests/aes" "$release/python-tests"
 fi
 need_beebium
 

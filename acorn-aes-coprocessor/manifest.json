@@ -1,7 +1,9 @@
 {
     "name": "acorn-aes-coprocessor",
-    "version": "2.0.0",
+    "version": "2.2.0",
     "display_name": "Acorn ARM Evaluation System",
+    "keywords": ["ARM", "ARM1", "Evaluation System"],
+    "short_name": "AES",
     "description": "An Acorn ARM Evaluation System: a 6.67 MHz ARM1 processor with up to 4 MB of its own memory, connected through the Tube.",
     "library": "acorn-aes-coprocessor",
     "attaches_to": [
@@ -14,7 +16,7 @@
             "label": "Executive ROM",
             "type": "filepath",
             "required": true,
-            "description": "The AES Executive ROM: a 16 KB image, as a path. Beebium does not supply one."
+            "description": "The AES Executive ROM: a 16 KB image, as a path."
         },
         {
             "key": "ram",
@@ -54,7 +56,7 @@
                 }
             ],
             "required": false,
-            "description": "An emulator aid: whether the ARM is told when it accesses memory that isn't emulated."
+            "description": "An emulator aid: whether the ARM1 is told when it accesses memory that isn't emulated."
         }
     ]
 }

@@ -4,9 +4,9 @@ AESulator is a [Beebium](https://github.com/rob-smallshire/beebium) coprocessor 
 
 ## What you need
 
-- Beebium 0.20.1, with what it needs to build (see `BUILDING.md`). AESulator is built and tested with that version.
+- Beebium 0.24.1, with what it needs to build (see `BUILDING.md`). AESulator is built and tested with that version.
 - `uv`, for the server tests.
-- An Executive ROM image for the ARM Evaluation System. The ROM is your own and is not included; `docs/user-guide.md` says where to look.
+- An Executive ROM image for the ARM Evaluation System. This package does not include one; Beebium 0.24.1 does, and uses it unless you name your own. `docs/user-guide.md` says where to look for others.
 
 ## Where to start
 
