@@ -1,26 +1,26 @@
 # Building AESulator
 
-AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.24.1 (commit `cd1cdf6`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.3.0 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
+AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.25.3 (commit `b496d33`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.3.1 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
 
 ## 1. Get Beebium
 
-Clone Beebium and check out v0.24.1. At that version Beebium has no submodules. Use a fresh clone, not a Beebium folder that built AESulator 1.0.0: that folder still holds the old plugin, `aes-coprocessor`, and step 6 stops if it finds it.
+Clone Beebium and check out v0.25.3. At that version Beebium has no submodules. Use a fresh clone, not a Beebium folder that built AESulator 1.0.0: that folder still holds the old plugin, `aes-coprocessor`, and step 6 stops if it finds it.
 
 ```
 git clone https://github.com/rob-smallshire/beebium.git
-git -C beebium checkout v0.24.1
+git -C beebium checkout v0.25.3
 ```
 
 ## 2. Get a ROM
 
-AESulator needs the AES's Executive ROM, a 16 KB image. This package does not include one. Beebium v0.24.1 does: its copy of the plugin holds `roms/acorn-aes-executive_1_00.rom` (SHA-1 starting `f86bbc48`, the image the tests are built on), step 6 keeps it, and the server uses it when you give no ROM of your own. To use another image, or to run the tests tied to a ROM, name a ROM file in `AES_ROM` (step 4); Beebium's own copy will do, at `src/extensions/acorn-aes-coprocessor/roms/` in Beebium's folder. Where to look for other images: "Where to find things" in `docs/user-guide.md`.
+AESulator needs the AES's Executive ROM, a 16 KB image. This package does not include one. Beebium v0.25.3 does: its copy of the plugin holds `roms/acorn-aes-executive_1_00.rom` (SHA-1 starting `f86bbc48`, the image the tests are built on), step 6 keeps it, and the server uses it when you give no ROM of your own. To use another image, or to run the tests tied to a ROM, name a ROM file in `AES_ROM` (step 4); Beebium's own copy will do, at `src/extensions/acorn-aes-coprocessor/roms/` in Beebium's folder. Where to look for other images: "Where to find things" in `docs/user-guide.md`.
 
 ## 3. The folders
 
 Three things, each wherever you like:
 
 ```
-beebium/              Beebium's source, v0.24.1: BEEBIUM_DIR
+beebium/              Beebium's source, v0.25.3: BEEBIUM_DIR
     build/            made in step 6: Beebium's build, the servers, the test environment
 AESulator/            this package, the folder holding this file
     acorn-aes-coprocessor/  the plugin
@@ -48,7 +48,7 @@ A path set with `export` is used ahead of the one in the file, and so is `CMAKE_
 
 ## 5. Install Beebium's prerequisites
 
-Install what Beebium's own guide lists as prerequisites: [docs/building.md at v0.24.1](https://github.com/rob-smallshire/beebium/blob/v0.24.1/docs/building.md). Skip its build commands: step 6 does the one build, and a second build made another way can clash with it.
+Install what Beebium's own guide lists as prerequisites: [docs/building.md at v0.25.3](https://github.com/rob-smallshire/beebium/blob/v0.25.3/docs/building.md). Skip its build commands: step 6 does the one build, and a second build made another way can clash with it.
 
 Also install [uv](https://docs.astral.sh/uv/getting-started/installation/), which the server tests in step 7 need. With Homebrew: `brew install uv`.
 
@@ -111,11 +111,11 @@ The screen (step 9) shows `ARM Second Processor 4096K` (some ROM versions begin 
 
 With your own ROM, keep the quotes and put its path after `rom=`. The other settings and a fuller example are in `docs/user-guide.md`. Beebium's server is one program, `beebium-server`, with a name beside it for each model (`beebium-model-b`, `beebium-master-128` and the others), each a link to it. Each model offers `--tube-aes`; the tests use `beebium-model-b`.
 
-The server keeps running; leave this terminal open while you do step 9. To stop it, press Ctrl+C in this terminal, as Beebium's [command-line guide](https://github.com/rob-smallshire/beebium/blob/v0.24.1/docs/cli.md) says.
+The server keeps running; leave this terminal open while you do step 9. To stop it, press Ctrl+C in this terminal, as Beebium's [command-line guide](https://github.com/rob-smallshire/beebium/blob/v0.25.3/docs/cli.md) says.
 
 ## 9. See the screen
 
-The server has no window of its own. To see the BBC Micro's screen, start Beebium's macOS app (how to get it: [Beebium's README at v0.24.1](https://github.com/rob-smallshire/beebium/blob/v0.24.1/README.md)), choose File > Connect…, and press Connect. The address it offers is the server's own default.
+The server has no window of its own. To see the BBC Micro's screen, start Beebium's macOS app (how to get it: [Beebium's README at v0.25.3](https://github.com/rob-smallshire/beebium/blob/v0.25.3/README.md)), choose File > Connect…, and press Connect. The address it offers is the server's own default.
 
 ## If it goes wrong
 

@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_a_defaults.cpp, checks every switch default first
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Runs first, by its file name: a default outside its limits, such as time.refresh_period 0,
 // hangs AesTiming in the first board test, so a later test would never get to report it.

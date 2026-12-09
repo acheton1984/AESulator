@@ -1,6 +1,6 @@
 # The test pack: the real AES and AESulator, side by side
 
-This pack lets you check AESulator against a real ARM Evaluation System. It holds the test programs we ran on a real AES, what that board printed, and what AESulator 2.3.0 prints for the same programs. This guide says how to read them. You don't need to read code.
+This pack lets you check AESulator against a real ARM Evaluation System. It holds the test programs we ran on a real AES, what that board printed, and what AESulator 2.3.1 prints for the same programs. This guide says how to read them. You don't need to read code.
 
 What the board's results mean for the ARM1 and the AES is in the design document, [The ARM1 and the AES](arm1-and-aes.md). This guide links to it rather than repeating it.
 
@@ -11,7 +11,7 @@ The pack is the folder `test-pack/` at the top of the package.
 - **`tests/`**: one folder for each test program, named after it, for example `T02TIME`. Each folder holds:
   - the program's source, `T02TIME.s`. Its header says what the test asks and, where it was written down, what each possible answer would mean. It was written before the board ran it.
   - `board-<date>-<log>.txt`: what the real AES printed.
-  - `aesulator-<disc>-<log>.txt`: what AESulator 2.3.0 printed for the same program.
+  - `aesulator-<disc>-<log>.txt`: what AESulator 2.3.1 printed for the same program.
 - **`timing-results.md`**: every timing figure, the board's beside each AESulator release's.
 
 The two logs in a folder are made to be read line by line, side by side.
@@ -37,7 +37,7 @@ The board's logs from all four runs are in the pack, each beside AESulator's log
 
 Each log is what a program wrote to the disc, with only its line endings changed. The board's are as the board wrote them. The host's own messages, which show its set-up, are left out: its list of ROMs and the Executive's version report. On 2 December one file held seven tests; the pack has it cut into one file per test, at each test's first line.
 
-AESulator's logs come from AESulator 2.3.0 in Beebium 0.24.1, on an emulated BBC Model B, with the board's own Executive ROM, run as each disc's instructions say. The board's ROM is not in the pack, because Acorn's software isn't ours to give.
+AESulator's logs come from AESulator 2.3.1 in Beebium 0.25.3, on an emulated BBC Model B, with the board's own Executive ROM, run as each disc's instructions say. The board's ROM is not in the pack, because Acorn's software isn't ours to give.
 
 ## Reading a log
 
@@ -68,11 +68,11 @@ The design document uses three plainer labels in its tables, Doc, Board and Reas
 
 ## The tests
 
-"Before the run" says whether the source's header gives the possible answers and AESulator's prediction, written before the board ran it. "AESulator 2.3.0" compares its log with the board's, clock lines aside. Each folder holds the source and both logs.
+"Before the run" says whether the source's header gives the possible answers and AESulator's prediction, written before the board ran it. "AESulator 2.3.1" compares its log with the board's, clock lines aside. Each folder holds the source and both logs.
 
 ### 15 November 2026
 
-| Test | What it asks | Before the run | AESulator 2.3.0 against the board | What the board showed |
+| Test | What it asks | Before the run | AESulator 2.3.1 against the board | What the board showed |
 |---|---|---|---|---|
 | [T01ROM](../test-pack/tests/T01ROM/), test 1 | The board's ROM: its checksums | Yes | The same, with the board's ROM | Not the ROM Beebium includes: its sums differ |
 | [T02TIME](../test-pack/tests/T02TIME/), test 2 | What each kind of instruction costs | Yes | The same; plain loops 1 cs faster | [B11](arm1-and-aes.md#b11-which-of-an-ldms-cycles-is-the-extra-one), [B12](arm1-and-aes.md#settled-by-the-real-aes-now-in-part-1); Part 3 (b), test 2 |
@@ -97,11 +97,11 @@ Test 15, a snapshot of memory at start-up, is not in the pack: it is a copy of m
 
 ### 2 and 3 December 2026, run by ianSmalls
 
-Every value line is the same as the board's, except the timings the column marks as 1 cs off, and test 19's one line ("Where AESulator and the board differ").
+Every value line is the same as the board's, except the timings the column marks as 1 cs off.
 
-| Test | What it asks | AESulator 2.3.0 against the board | What the board showed |
+| Test | What it asks | AESulator 2.3.1 against the board | What the board showed |
 |---|---|---|---|
-| [T19TUBE](../test-pack/tests/T19TUBE/), test 19 again | The Tube chip again | Differs in one place: see below | [B19](arm1-and-aes.md#still-open) |
+| [T19TUBE](../test-pack/tests/T19TUBE/), test 19 again | The Tube chip again | The same | [B19](arm1-and-aes.md#still-open) |
 | [T20RSH](../test-pack/tests/T20RSH/), test 20 | What a shift by a register costs, and why | The same; one loop 1 cs faster | [B12](arm1-and-aes.md#settled-by-the-real-aes-now-in-part-1) |
 | [T21LDM](../test-pack/tests/T21LDM/), test 21 | What an LDM costs | The same | [B11](arm1-and-aes.md#b11-which-of-an-ldms-cycles-is-the-extra-one) |
 | [T22BLK](../test-pack/tests/T22BLK/), test 22 | The block break, from six places | The same; some loops 1 cs faster | [Section 1.3](arm1-and-aes.md#13-the-boards-timing) |
@@ -128,7 +128,7 @@ Every one of these tests has its "before the run" in its source's header. Tests 
 Apart from clock lines and timings one centisecond off, three kinds of line differ. None is a difference in the ARM or the AES:
 - **Test 6, calls to the host.** It times the host's side of the Tube, which depends on the host and on the other ROMs fitted in it. The board's host was a Master 128 with its own ROMs; AESulator's run used an emulated Model B.
 - **Test 4 part 1, two reads of RAM.** They read whatever RAM held at power-on. The board's held `&FFFFFFFF`; AESulator starts its RAM at zero (B10, [still open](arm1-and-aes.md#still-open)).
-- **Test 19, the host's first read of one Tube register after a reset.** The real Tube chip keeps the last byte; Beebium's Tube chip, which AESulator uses, clears it. It is Beebium's to change, and has been raised with Beebium.
+- **Test 19 on 15 November, the host's first read of one Tube register after the test's first reset.** The board gave `&FF`; AESulator gives `&00`. On 2 December the board gave `&00` there too, so the board itself differed between runs. After every other reset AESulator gives the board's byte: the Tube chip, which is Beebium's, keeps the byte as the real one does since Beebium 0.25.1.
 
 ## Running a disc yourself
 

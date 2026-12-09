@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_debugger.py, tests the debugger's registers, memory, steps, resets and stops through Beebium's client
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """The AES's registers as Beebium's coprocessor debugger shows them (docs/user-guide.md,
 "The debugger"; the owner's answers, 18 Nov 2026, AGREED). A 14-word program loads

@@ -10,7 +10,7 @@ The aim is cycle accuracy: the ARM1 should run at the AES's speed, cycle by cycl
 
 The BBC BASIC benchmark ClockSp 2.01 scores 35.72 on the plugin, against 35.71 on a real AES and 35.68 (<https://stardot.org.uk/forums/viewtopic.php?p=128579#p128579>) and 35.73 (<https://stardot.org.uk/forums/viewtopic.php?p=147162#p147162>) reported for two others.
 
-Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. Three are settings (below). The rest, in 2.3.0, are changed by editing their default in `acorn-aes-coprocessor/AesOptions.hpp` or `ArmCore.hpp` and rebuilding:
+Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. Three are settings (below). The rest, in 2.3.1, are changed by editing their default in `acorn-aes-coprocessor/AesOptions.hpp` or `ArmCore.hpp` and rebuilding:
 
 - `cpu.reset_r14`: R14_svc after reset. Default `r15-minus-4`; or `r15`.
 - `ram.power_on`: RAM at power-on. Default `zero`; or `random`.
@@ -31,7 +31,7 @@ The tests check that the plugin behaves as Acorn's documents say, and that real 
 
 ## Running it
 
-Tested with Beebium 0.24.1. How to build it first: `BUILDING.md`, at the top of the package.
+Tested with Beebium 0.25.3. How to build it first: `BUILDING.md`, at the top of the package.
 
 Add one option to Beebium's command line:
 
@@ -68,7 +68,7 @@ On boot, the screen should show the AES banner, `ARM Second Processor 4096K`, an
 
 The AES also boots on Beebium's Master 128, `beebium-master-128`, with MOS 3.20 and with MOS 3.50 (the `master-128-mos-3-50` preset), on the external Tube.
 
-The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.3.0`.
+The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.3.1`.
 
 ## The debugger
 
@@ -147,6 +147,7 @@ wp.remove()
 - A breakpoint stops the AES before the instruction at its address runs. Running on from a breakpoint steps over it once, so the AES stops there again only on its next pass.
 - A watchpoint stops the AES after a load or store that reads or writes an address in its range (`"read"`, `"write"` or `"both"`), with `R15` at the next instruction. Each byte the access moved is checked, so a watchpoint on part of a word still fires. Instruction fetches never trigger a watchpoint.
 - Addresses are matched in full, not cut to 16 bits.
+- A breakpoint or watchpoint can have a condition, given as `condition="..."`, a C-like expression that must be true for it to stop. It can name the AES's own registers: `R0` to `R15`, `PSR` and the banked registers, by the names above; the PSR's bits `N`, `Z`, `C`, `V`, `I`, `F`, `M1` and `M0`, each 0 or 1; `cycles`, `hits`, and `mem[address]`, which reaches the full 26-bit address, so `mem[0x3000000]` is the ROM's first byte. For example `condition="R0 == 0 && M1 == 1"`. A name the ARM doesn't have, such as the 6502's `PC` or `A`, is refused with the list of names; `aes.debugger.condition_variables()` gives the same list.
 - With nothing set, the debugger costs the AES almost no speed.
 
 ### Reset
@@ -161,7 +162,6 @@ Reset restarts the ARM at address 0 in supervisor mode with both interrupts mask
 
 ### What the debugger can't do
 
-- Conditions on breakpoints and watchpoints: Beebium's condition language knows only a 6502's registers, so leave the condition empty.
 - Writes to the `tube` or `rom` regions, or to the PSR.
 - A window or a text console.
 
@@ -201,7 +201,7 @@ A ROM facts file is a small text file of known facts about one Executive ROM: wh
 
 ## Where to find things
 
-This package includes no Executive ROM. Beebium 0.24.1 includes one, the 1.00 image of 14th August 1986 (`f86bbc48`), and uses it when you name no other.
+This package includes no Executive ROM. Beebium 0.25.3 includes one, the 1.00 image of 14th August 1986 (`f86bbc48`), and uses it when you name no other.
 
 - **This package's documents:** [the README](../README.md); [building and checking](../BUILDING.md); [the design document](arm1-and-aes.md), on the ARM1 and the AES board and how each behaviour was decided; [the tests](../acorn-aes-coprocessor/README.md).
 - **The ROM:** the Stardot thread "Arm Eval System: Executive ROM Variants", <https://stardot.org.uk/forums/viewtopic.php?t=31805>, lists the known versions. The plugin takes any 16 KB image you supply. Other places that hold the images:

@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_cycles.cpp, tests cycle counts and bus order
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Cycle counts and the manuals' example programs.
 

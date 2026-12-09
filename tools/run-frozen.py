@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-frozen.py, runs every program on the frozen test discs
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """Runs every program on the frozen test discs, each on a fresh boot and its own copy, and
 writes its spool log and a summary to a folder. The test: each program ends and

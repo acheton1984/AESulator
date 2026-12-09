@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_tick_guard.py, a whole program's tick total, read by the debugger, against a recorded number
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """The emulator's ticks for one whole Tak(18,12,6), our AsTAK1t on the plugin's test disc, between
 two breakpoints: the MOV R1,#18 that starts the call (&102C) and the instruction the BL returns to

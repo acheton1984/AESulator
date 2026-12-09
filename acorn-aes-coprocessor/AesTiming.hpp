@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesTiming.hpp, the board timing interface
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // AesTiming, the board's clock: what each cycle the ARM makes costs, counted in ticks of the
 // 20 MHz crystal. See AesTiming.cpp for the units.

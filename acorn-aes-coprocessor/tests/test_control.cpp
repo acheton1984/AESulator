@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_control.cpp, tests branches, banks, mode changes and reset
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Branches, register banks, mode changes, reset and the pipeline.
 

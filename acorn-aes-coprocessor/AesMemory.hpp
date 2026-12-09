@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesMemory.hpp, the memory map's interface
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // AesMemory, the board's memory and I/O as the ARM core sees it (see AesMemory.cpp for the map),
 // and TubePort, its link to the Tube chip.

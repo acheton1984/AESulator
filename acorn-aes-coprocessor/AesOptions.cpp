@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesOptions.cpp, the table of switches, by name
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The table of switches, by name: sets and checks each AesOptions field (AesOptions.hpp) from a
 // name and a value. Three are Beebium settings (manifest.json); the rest change by editing a

@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // RomCheck.hpp, checks a ROM against its facts file
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // One check, shared by every test tied to a ROM (USER, 1 Nov 2026): the banner tests, the banner
 // tool and the Executive tests. What a test expects of a ROM comes from the facts file named by

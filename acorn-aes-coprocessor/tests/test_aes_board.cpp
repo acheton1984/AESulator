@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_board.cpp, tests the core and board together
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The same small program, ROM to end, under every RAM size and all three abort settings.
 

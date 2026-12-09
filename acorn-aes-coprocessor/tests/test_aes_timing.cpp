@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_timing.cpp, tests the board timing
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Time in crystal ticks: 50 ns each. Refresh is moved out of the way in most tests
 // so that one cost is seen at a time.

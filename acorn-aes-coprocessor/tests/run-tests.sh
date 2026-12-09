@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-tests.sh, builds and runs the plugin's tests
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 # Builds and runs the plugin's tests with clang++ alone. The source is copied
 # one way to the VM's own disk first: the compiler can misread a freshly edited

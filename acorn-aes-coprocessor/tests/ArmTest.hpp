@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmTest.hpp, a test rig: the core on a simple memory
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Test rig for ArmCore. The memory is flat so that no board guess enters a CPU test,
 // and it logs each cycle because the cycle tests compare against SW p.32.

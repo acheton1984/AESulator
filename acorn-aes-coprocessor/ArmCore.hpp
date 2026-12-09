@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmCore.hpp, the core's interface, switches and bus
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The ARM1 processor's interface: its switches (ArmOptions), the bus it reaches memory through
 // (ArmBus), the debugger's watch on loads and stores (ArmWatch), and the core itself (ArmCore).

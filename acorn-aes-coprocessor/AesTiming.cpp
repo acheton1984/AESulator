@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesTiming.cpp, cycle costs and refresh, in crystal ticks
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Board time. AesTiming is the board's clock: AesMemory passes it every memory cycle and every
 // internal cycle the ARM makes, and it adds each one's cost to a running total of crystal ticks,

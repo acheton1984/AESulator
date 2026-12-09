@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesOptions.hpp, every switch for the board, with its default
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Every switch for the AES board: behaviours the emulator may need to change, each with its
 // default. docs/arm1-and-aes.md, Part 2, explains them. Each field is the switch's name

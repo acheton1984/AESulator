@@ -221,7 +221,7 @@ AESulator runs an instruction that might reach the Tube only once the host has c
 
 #### B19. The Tube chip's first read after a reset
 
-**Settled in part:** the real chip keeps register 3's byte through a reset. It gives that byte on the host's first read, flagged valid: the last byte the parasite (the AES side) wrote, where one was written. Where none was, it gave `&FF` on one run and `&00` on another. Beebium's chip clears the register, so it reads `&00`. **AESulator:** uses Beebium's Tube chip, so it gives whatever that chip gives. No switch.
+**Settled in part:** the real chip keeps register 3's byte through a reset. It gives that byte on the host's first read, flagged valid: the last byte the parasite (the AES side) wrote, where one was written. Where none was, it gave `&FF` on one run and `&00` on another. **AESulator:** uses Beebium's Tube chip, so it gives whatever that chip gives. Since Beebium 0.25.1 that chip does as the board did: after a reset the register holds one byte, the oldest waiting, or, with none waiting, the last byte the parasite put on the Tube through any register (Beebium #329). Test 19 then gives the board's byte after every reset but its first, where the board gave `&FF` on one run and `&00` on the other, and AESulator gives `&00`. No switch.
 
 #### Smaller choices
 
@@ -315,7 +315,7 @@ We are very grateful to Stardot member ianSmalls, who let us run the first batch
 - **Not tested:** the FIQ bank.
 
 **The ClockSp arithmetic.** The three ClockSp 2.01 readings of section 1.7, the real AES's own 35.71 and the forum posts' 35.68 and 35.73, agree to 0.1%, and their mean is 35.707.
-- AESulator 2.2.0 and 2.3.0 score 35.72, 0.04% above the board's own run. Up to 2.1.0 AESulator scored 35.83, 0.34% above.
+- AESulator 2.2.0 to 2.3.1 score 35.72, 0.04% above the board's own run. Up to 2.1.0 AESulator scored 35.83, 0.34% above.
 - Worked back from the printed scores, ClockSp's eight sub-test times add up to 1737 cs on the real AES, 1735 cs on AESulator now, and 1727 cs up to 2.1.0.
 - Six of the eight lines print the board's score exactly. The Integer REPEAT and Trig/Log lines are each 1 cs faster.
 - The score adds rates, so a short sub-test counts for more than a long one. Most of the change from 2.1.0 is the one-register LDM, which BASIC uses to return from its routines.

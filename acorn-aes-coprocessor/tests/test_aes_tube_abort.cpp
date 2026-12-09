@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_tube_abort.cpp, tests aborts and access checks at the Tube
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The Tube addresses, ABORT, and how the map's cycles reach the timing.
 

@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // milestone.cpp, runs the Executive from reset to its first Tube access
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // Runs the real Executive under each RAM size and abort setting. Prints what the
 // emulator did: experiments, not evidence of what an AES does. Run with run-milestone.sh.

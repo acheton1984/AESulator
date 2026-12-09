@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_memory.cpp, tests the memory map
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The memory map: boot latch, RAM banks, ROM, region 10, peek.
 

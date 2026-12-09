@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmCore.cpp, the ARM1 processor core
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The ARM1 processor: it runs one instruction at a time and takes exceptions. It knows nothing
 // of the AES board. Every memory access goes out through ArmBus (ArmCore.hpp), the interface the

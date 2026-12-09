@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # fault-list.py, the list of faults
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 # The faults for tools/fault-check.py. Each is (name, exact text, text to put in its place),
 # in acorn-aes-coprocessor/ArmCore.cpp, or (file, name, exact text, new text) for another file. Only the

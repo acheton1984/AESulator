@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // machine_test.cpp, the plugin in a Beebium machine, in-process
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The AES inside a real Beebium Model B, in one process, for what only that can show: the
 // skew contract across a whole boot, and what Beebium does on a held Break. Built by

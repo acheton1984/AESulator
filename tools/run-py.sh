@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-py.sh, runs a Python tool in the tests' environment
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 # Runs a Python tool in the tests' environment: tools/run-py.sh tools/run-frozen.py <folder>
 

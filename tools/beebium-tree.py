@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # beebium-tree.py, our plugin folder beside Beebium's copy of it: the manifest, the tree check, the drift
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """Beebium bundles the Executive ROM with its copy of the plugin; AESulator ships none. So when our
 folder is copied into Beebium's tree, Beebium's roms/ folder, its manifest's "roms" block and its

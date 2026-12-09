@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-server-tests.sh, runs the tests against the built server
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 # The AES in the built server, and the in-process machine test. Names the server, never
 # discovers one, so the server tested is always the one just built. Build first with tools/plugin-build.sh. Run in

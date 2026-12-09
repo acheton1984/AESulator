@@ -16,10 +16,11 @@ Beebium it shipped with, and run with the 1.00 ROM of 14th August 1986 (`f86bbc4
 row's own unit. Each program prints its time once, so each figure is good to one step of its clock
 (1 cs, or 10 ms for LISP and Prolog). Started 2 Dec 2026 as the Tak table (step 14.9).
 
-**2.3.0 has no column of its own: it times as 2.2.0.** Nothing in its timing changed: from a fixed
-start the benchmark run gives the same output as 2.2.0, byte for byte (emulator output; the
-tripwire's `--fixed` run, step 17.1 and again step 17.3). So every 2.2.0 figure here is 2.3.0's too.
-Its logs for the board's tests are beside the board's in the test pack.
+**2.3.0 and 2.3.1 have no column of their own: they time as 2.2.0.** Nothing in their timing
+changed: from a fixed start the benchmark run gives the same output as 2.2.0, byte for byte
+(emulator output; the tripwire's `--fixed` run, steps 17.1 and 17.3, and for 2.3.1 on Beebium
+v0.25.3, step 17.8a). So every 2.2.0 figure here is theirs too. Their logs for the board's tests
+are beside the board's in the test pack.
 
 Every release that changes performance adds its column here (PLAN.md, Standing rules).
 

@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test-env.sh, sets up what the Python tests read
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 # Sourced by run-server-tests.sh and tools/run-py.sh, which set `here` to this folder first.
 # Puts the current acorn-aes-coprocessor/ in Beebium's tree, one way, and sets what the Python tests read.

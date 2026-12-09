@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_options.cpp, tests the switches against their defaults and the manifest
-// version 2.3.0, 8 December 2026.
+// version 2.3.1, 9 December 2026.
 
 // The switches: each row is one of the behaviours docs/arm1-and-aes.md, Part 2, describes,
 // with its switch and default. Three are Beebium settings, compared

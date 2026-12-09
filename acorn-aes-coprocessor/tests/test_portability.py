@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_portability.py, tests the path settings and the ship folder
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """The paths file, skipping and the strict setting, the ROM facts as Python reads them,
 and the ship folder. None needs a server. Run with run-server-tests.sh. Says nothing of an AES."""

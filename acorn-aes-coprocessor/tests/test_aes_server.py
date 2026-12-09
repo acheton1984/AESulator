@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_server.py, tests the plugin in the built server
-# version 2.3.0, 8 December 2026.
+# version 2.3.1, 9 December 2026.
 
 """The AES in a real Beebium server, started the way a user starts it.
 
