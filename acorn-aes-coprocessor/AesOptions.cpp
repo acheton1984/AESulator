@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesOptions.cpp, the table of switches, by name
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // The table of switches, by name: sets and checks each AesOptions field (AesOptions.hpp) from a
 // name and a value. Three are Beebium settings (manifest.json); the rest change by editing a
@@ -92,9 +92,6 @@ OptionRow path(const std::string& key) {
     return {key, {}, set, get};
 }
 
-// The choices of a true-or-false switch.
-const Names<bool> kBool = {{"true", true}, {"false", false}};
-
 }  // namespace
 
 // The table itself. The keys are the switches' dotted names: time.rom_wait for time_rom_wait.
@@ -110,26 +107,16 @@ const std::vector<OptionRow>& option_table() {
         choice<A::MachineAbort>("abort", FIELD(abort), {{"off", A::MachineAbort::Off}, {"strict", A::MachineAbort::Strict}}),
         choice<A::MachineCheck>("access.check", FIELD(access_check), {{"off", A::MachineCheck::Off}, {"log", A::MachineCheck::Log}, {"abort", A::MachineCheck::Abort}}),
 
-        choice<C::WordUnaligned>("cpu.word_unaligned", FIELD(cpu.word_unaligned), {{"ignore-low-bits", C::WordUnaligned::IgnoreLowBits}, {"rotate", C::WordUnaligned::Rotate}}),
         choice<C::ResetR14>("cpu.reset_r14", FIELD(cpu.reset_r14), {{"r15-minus-4", C::ResetR14::R15Minus4}, {"r15", C::ResetR14::R15}}),
 
-        choice<bool>("adx.store_to_load", FIELD(cpu.adx_store_to_load), kBool),
-        choice<C::LdmFaultLoads>("ldm.fault_loads", FIELD(cpu.ldm_fault_loads), {{"complete", C::LdmFaultLoads::Complete}, {"stop-overwriting", C::LdmFaultLoads::StopOverwriting}}),
-
-        choice<A::RamRepeat>("ram.repeat", FIELD(ram_repeat), {{"address-lines", A::RamRepeat::AddressLines}, {"fitted-size", A::RamRepeat::FittedSize}}),
         choice<A::RamPowerOn>("ram.power_on", FIELD(ram_power_on), {{"zero", A::RamPowerOn::Zero}, {"random", A::RamPowerOn::Random}}),
-        choice<A::RamAbsentBank>("ram.absent_bank", FIELD(ram_absent_bank), {{"all-ones", A::RamAbsentBank::AllOnes}, {"last-bus", A::RamAbsentBank::LastBus}, {"low-ram", A::RamAbsentBank::LowRam}}),
         choice<A::BootLatch>("boot.latch", FIELD(boot_latch), {{"any-write", A::BootLatch::AnyWrite}, {"ram-writes-only", A::BootLatch::RamWritesOnly}}),
-        choice<A::Region10Write>("region10.write", FIELD(region10_write), {{"discard", A::Region10Write::Discard}, {"ram-repeat", A::Region10Write::RamRepeat}}),
-        choice<A::TubeAddrDecode>("tube.addr_decode", FIELD(tube_addr_decode), {{"lower-half", A::TubeAddrDecode::LowerHalf}, {"whole-region", A::TubeAddrDecode::WholeRegion}}),
-        choice<A::TubeWidth>("tube.width", FIELD(tube_width), {{"low-byte", A::TubeWidth::LowByte}, {"undefined", A::TubeWidth::Undefined}}),
         choice<A::TubePrstLevel>("tube.prst_level", FIELD(tube_prst_level), {{"holds", A::TubePrstLevel::Holds}, {"pulse", A::TubePrstLevel::Pulse}}),
 
         number("time.refresh_period", FIELD(time_refresh_period), 1, 100000),
         number("time.refresh_cost", FIELD(time_refresh_cost), 0, 1000),
         number("time.rom_wait", FIELD(time_rom_wait), 0, 1000),
         number("time.tube_wait", FIELD(time_tube_wait), 0, 1000),
-        choice<A::RefreshInternal>("time.refresh_internal", FIELD(time_refresh_internal), {{"six-before-n", A::RefreshInternal::SixBeforeN}, {"held", A::RefreshInternal::Held}}),
     };
     return table;
 }

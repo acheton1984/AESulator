@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_debug.cpp, tests the debugger's registers, memory, steps and resets
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // AesDebug, Beebium's debugger target, over an AesTube driven as Beebium drives it. Every
 // expected value is read from the core itself, never through the debugger's own table. The
@@ -93,7 +93,7 @@ TEST(debug_register_writes_read_back, "R0-R14 and a bank register, set through t
     CHECK_EQ(rig.core().reg_in_mode(3, 13), 0x500D);  // SVC's own R13 untouched.
 }
 
-TEST(debug_cycle_count_is_ticks, "4.2 (f): cycle_count is the plugin's own crystal-tick count, and sequence counts instructions (owner, 18 Nov 2026)") {
+TEST(debug_cycle_count_is_ticks, "cycle_count is the plugin's own crystal-tick count, and sequence counts instructions (owner, 18 Nov 2026; docs/user-guide.md, \"Stop, look and step\")") {
     DebugRig rig(rom_of({nop(), branch(4, 4)}));
     rig.run(500);
     CHECK_EQ(rig.tube.ticks_spent() > 0, true);

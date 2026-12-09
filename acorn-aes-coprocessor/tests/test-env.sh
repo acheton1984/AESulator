@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test-env.sh, sets up what the Python tests read
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Sourced by run-server-tests.sh and tools/run-py.sh, which set `here` to this folder first.
 # Puts the current acorn-aes-coprocessor/ in Beebium's tree, one way, and sets what the Python tests read.
@@ -26,7 +26,7 @@ if [ ! -d "$tree" ]; then
     exit 1
 fi
 copy_plugin
-if [ -f "$AES_ROM" ]; then shasum "$AES_ROM"; fi
+if [ -f "$AES_ROM" ]; then echo "$(shasum <"$AES_ROM" | cut -c1-40)  \$AES_ROM (path not shown)"; fi
 export AES_SOURCE
 export AES_TUBE_LOG_DIR="$BEEBIUM_BUILD/src/extensions/acorn-aes-coprocessor/tube-log"
 python_env

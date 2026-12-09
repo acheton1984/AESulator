@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_data.cpp, tests data processing, shifts and conditions
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // Data processing, shifter, condition codes and R15 as an operand.
 

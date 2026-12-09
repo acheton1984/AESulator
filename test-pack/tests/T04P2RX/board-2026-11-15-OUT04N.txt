@@ -1,0 +1,15 @@
+*| 4b region 10 read, answer N
+T04P2RX
+T04P2RX REGION10 v4
+T04 CMD   T04P2RX
+T04 START &00000000 &00001521 
+T04 ADDR  code &00001000 end &000015B8 lim &003FB000 
+T04 EXPECT under 1 s
+T04 R10 about to read &02000000 with one LDRB
+T04 R10 Y to go, other key skips: N
+T04 R10 skipped
+T04 RESTORED adx=&030017C0 dab=&0300178C 
+T04 DONE
+
+Finished after 0.66 sec.
+*SPOOL

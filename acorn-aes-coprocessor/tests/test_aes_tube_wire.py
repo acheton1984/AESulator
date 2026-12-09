@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_tube_wire.py, tests the Tube conversation on the wire
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """What the Tube carries, through the real Executive and a real BBC host.
 

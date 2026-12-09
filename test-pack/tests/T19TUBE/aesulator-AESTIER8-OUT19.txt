@@ -1,0 +1,192 @@
+T19TUBE
+T19 TUBE v1
+T19 CMD   T19TUBE
+T19 START &00000000 &0000023B 
+T19 ADDR  code &00001000 end &0000217C stack &0000217C buf &00001B7C lim &003FB000 
+T19 EXPECT about 15 s; results print at the end
+T19 WORKING
+T19 FLAG  &00 &07 &07 
+T19 FLAG  &90 &17 &17 
+T19 FLAG  &10 &07 &07 
+T19 FLAG  &81 &07 &07 
+T19 FLAG  &01 &06 &06 
+T19 FLAG  &82 &06 &06 
+T19 FLAG  &02 &04 &04 
+T19 FLAG  &84 &04 &04 
+T19 FLAG  &04 &00 &00 
+T19 FLAG  &87 &07 &07 
+T19 Testing PH3 in One Byte Mode (Type 0)
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=00 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=11 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=11 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=22 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=33 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=22 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=33 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=44 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=55 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=66 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=44 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=55 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=77 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=77 hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=88 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=88 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=99 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=AA hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=99 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=BB hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=AA hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=BB hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 Testing HP3 in One Byte Mode (Type 1)
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=11 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=11 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=22 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=33 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=22 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=33 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=44 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=55 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=66 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=44 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=55 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=77 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=77 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=88 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=88 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=99 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=AA hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=99 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=BB hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=AA hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=BB hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 Testing PH3 in Two Byte Mode (Type 2)
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=00 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=11 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=11 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=22 hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=33 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=22 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=33 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=44 hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=55 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=66 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=44 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=55 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=77 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=77 hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=88 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=88 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=99 hdav=0 hsav=1 pnmi=1 psav=1
+T19 parasite write  data=AA hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=99 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite write  data=BB hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=AA hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=BB hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 Testing HP3 in Two Byte Mode (Type 3)
+T19 status                  hdav=0 hsav=1 pnmi=1 psav=1
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=11 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=11 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=22 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=33 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=22 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=33 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=44 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=55 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=66 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=44 hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=55 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=77 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=77 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=88 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=88 hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=99 hdav=1 hsav=1 pnmi=0 psav=0
+T19 host write      data=AA hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=99 hdav=1 hsav=0 pnmi=1 psav=0
+T19 host write      data=BB hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=AA hdav=1 hsav=0 pnmi=1 psav=0
+T19 parasite read   data=BB hdav=1 hsav=1 pnmi=0 psav=0
+T19 parasite read   data=E4 hdav=1 hsav=1 pnmi=0 psav=0
+T19 FLAG  &17 &00 &00 
+T19 R1IN  &C0 &5A &40 
+T19 R4IN  &FF &A5 &7F 
+T19 R4OUT &3F &FF &3C 
+T19 R4OK  &7F &7F &00 
+T19 IRQ   &C0 &C0 &42 
+T19 RESET PH3 empty
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=00 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 RESET PH3 one byte
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=00 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 RESET PH3 two bytes
+T19 TUBE RESET
+T19 status                  hdav=1 hsav=1 pnmi=0 psav=0
+T19 host read       data=00 hdav=0 hsav=1 pnmi=1 psav=1
+T19 host read       data=96 hdav=0 hsav=1 pnmi=1 psav=1
+T19 TFULL &C0 &FF &00 
+T19 TCLR  &40 &7F &00 
+T19 DONE
+
+Finished after 16.47 sec.
+*SPOOL

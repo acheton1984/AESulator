@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_options.cpp, tests the switches against their defaults and the manifest
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // The switches: each row is one of the behaviours docs/arm1-and-aes.md, Part 2, describes,
 // with its switch and default. Three are Beebium settings, compared
@@ -89,26 +89,17 @@ static std::map<std::string, ManifestRow> manifest_rows() {
 // The defaults, written out by hand from docs/arm1-and-aes.md, Part 2, so that a changed
 // default in the code has to be a choice: change the design document and this list with it.
 static const std::map<std::string, std::string> kProfileDefaults = {
-    {"adx.store_to_load", "true"},
     {"boot.latch", "any-write"},
     {"cpu.reset_r14", "r15-minus-4"},
-    {"cpu.word_unaligned", "ignore-low-bits"},
-    {"ldm.fault_loads", "complete"},
     {"abort", "off"},
     {"access.check", "off"},
     {"ram", "4"},
-    {"ram.absent_bank", "all-ones"},
     {"ram.power_on", "zero"},
-    {"ram.repeat", "address-lines"},
-    {"region10.write", "discard"},
-    {"time.refresh_internal", "six-before-n"},
     {"time.refresh_cost", "9"},
     {"time.refresh_period", "192"},
     {"time.rom_wait", "8"},
     {"time.tube_wait", "2"},
-    {"tube.addr_decode", "lower-half"},
-    {"tube.prst_level", "holds"},
-    {"tube.width", "low-byte"}
+    {"tube.prst_level", "holds"}
 };
 
 TEST(options_three_settings_match_their_rows, "Beebium offers exactly rom, ram and abort, and each matches its table row in default and choices (USER, 1 Nov 2026)") {
@@ -122,12 +113,12 @@ TEST(options_three_settings_match_their_rows, "Beebium offers exactly rom, ram a
         CHECK_EQ(found->second.choices == row.choices, true);
         if (row.key != "rom") CHECK_EQ(found->second.fallback == row.get(plain), true);
     }
-    CHECK_EQ(option_table().size(), 21);  // 45 until 14 switches were decided by the real AES; 2 added from its 2 Dec run; 12 more made plain code, 3 Dec 2026.
+    CHECK_EQ(option_table().size(), 12);  // 45 until 14 switches were decided by the real AES; 2 added from its 2 Dec run; 12 more made plain code, 3 Dec 2026; 7 more from its 3 Dec run; 2 more from its 2 MB run (2.3.0).
 }
 
 TEST(options_every_default_is_the_profiles, "Every row but the ROM path holds its default (USER, build rules; docs/arm1-and-aes.md, Part 2)") {
     const AesOptions plain;
-    CHECK_EQ(kProfileDefaults.size(), 20);
+    CHECK_EQ(kProfileDefaults.size(), 11);
     long checked = 0;
     for (const OptionRow& row : option_table()) {
         const auto found = kProfileDefaults.find(row.key);
@@ -136,7 +127,7 @@ TEST(options_every_default_is_the_profiles, "Every row but the ROM path holds it
         if (found->second != row.get(plain)) printf("  %s: default %s, options %s\n", row.key.c_str(), found->second.c_str(), row.get(plain).c_str());
         CHECK_EQ(found->second == row.get(plain), true);
     }
-    CHECK_EQ(checked, 20);
+    CHECK_EQ(checked, 11);
 }
 
 TEST(options_every_choice_lands, "Every choice in the table is taken, reaches its row and reads back, and every row has one to choose, so no switch is a dead name (USER, build rules; design)") {
@@ -151,7 +142,7 @@ TEST(options_every_choice_lands, "Every choice in the table is taken, reaches it
             choices++;
         }
     }
-    CHECK_EQ(choices >= 42, true);  // 90 until the real AES decided 14 switches, 29 choices; 65 until 12 more became plain code, 31 choices.
+    CHECK_EQ(choices >= 23, true);  // 90 until the real AES decided 14 switches, 29 choices; 65 until 12 more became plain code, 31 choices; 42 until 7 more did, 14 choices; 28 until 2 more did, 5 choices (2.3.0).
 }
 
 TEST(options_each_sets_its_own, "A setting reaches its own field: ram, a board switch and a core switch (USER, Plugin option 3; design)") {

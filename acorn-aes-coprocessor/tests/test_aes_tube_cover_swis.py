@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_tube_cover_swis.py, tests the screen, keyboard and other SWIs
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The screen and keyboard SWIs, and the SWIs with no Tube traffic of their own, through the
 running Executive. Written as test_aes_tube_cover_io.py says, which gives the rules for them."""

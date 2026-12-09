@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // milestone.cpp, runs the Executive from reset to its first Tube access
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // Runs the real Executive under each RAM size and abort setting. Prints what the
 // emulator did: experiments, not evidence of what an AES does. Run with run-milestone.sh.
@@ -24,7 +24,6 @@
 #include <vector>
 
 using Abort = AesOptions::MachineAbort;
-using Absent = AesOptions::RamAbsentBank;
 
 // SRC, Kernel:63: the boot code stores the RAM size it found here (Super1, SIZERX).
 static const uint32_t kStrAcc = 0xF00;
@@ -145,23 +144,20 @@ static uint32_t word_at(const AesMemory& mem, uint32_t addr) {
            uint32_t(mem.peek(addr + 3)) << 24;
 }
 
-static const char* absent_name(Absent absent) { return absent == Absent::LastBus ? "last-bus" : "all-ones"; }
-
-static AesOptions options(int mb, Abort setting, const char* rom, Absent absent) {
+static AesOptions options(int mb, Abort setting, const char* rom) {
     AesOptions o;
-    o.ram_absent_bank = absent;
     o.ram = mb;
     o.abort = setting;
     o.rom = rom;
     return o;
 }
 
-static void first_access_table(const char* rom, Absent absent) {
-    printf("\nram.absent_bank %s\n", absent_name(absent));
+static void first_access_table(const char* rom) {
+    puts("");
     puts("RAM  abort  reached  instructions  cycles (S + N + I)                  ticks        ms  first access          instruction  R0  RAM found");
     for (int mb : {2, 4}) {
         for (Abort setting : {Abort::Off, Abort::Strict}) {
-            const AesOptions o = options(mb, setting, rom, absent);
+            const AesOptions o = options(mb, setting, rom);
             AesTiming timing(o);
             QuietHost tube;
             WatchedMemory mem(o, timing, tube);
@@ -183,8 +179,8 @@ static void first_access_table(const char* rom, Absent absent) {
     }
 }
 
-static void strict_run(int mb, const char* rom, Absent absent) {
-    const AesOptions o = options(mb, Abort::Strict, rom, absent);
+static void strict_run(int mb, const char* rom) {
+    const AesOptions o = options(mb, Abort::Strict, rom);
     AesTiming timing(o);
     QuietHost tube;
     WatchedMemory mem(o, timing, tube);
@@ -197,8 +193,8 @@ static void strict_run(int mb, const char* rom, Absent absent) {
         pcs[i % 64] = mem.pc;
         cpu.step();
     }
-    printf("\n=== strict, %d MB, %s: %ld steps, %zu aborts, %ld Tube accesses\n", mb, absent_name(absent),
-           kStrictLimit, mem.aborts.size(), tube.accesses);
+    printf("\n=== strict, %d MB: %ld steps, %zu aborts, %ld Tube accesses\n", mb, kStrictLimit,
+           mem.aborts.size(), tube.accesses);
     printf("while the latch was set: %ld accesses, %ld outside the strict map, %ld at low addresses from &4000 up\n",
            mem.under_latch, mem.outside, mem.low_repeats);
     if (mem.outside) {
@@ -244,7 +240,7 @@ int main(int argc, char** argv) {
         return 2;
     }
     {
-        const AesOptions o = options(4, Abort::Off, argv[1], Absent::AllOnes);
+        const AesOptions o = options(4, Abort::Off, argv[1]);
         AesTiming timing(o);
         QuietHost tube;
         AesMemory mem(o, timing, tube);
@@ -253,9 +249,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    for (Absent absent : {Absent::AllOnes, Absent::LastBus}) {
-        first_access_table(argv[1], absent);
-        for (int mb : {2, 4}) strict_run(mb, argv[1], absent);
-    }
+    first_access_table(argv[1]);
+    for (int mb : {2, 4}) strict_run(mb, argv[1]);
     return 0;
 }

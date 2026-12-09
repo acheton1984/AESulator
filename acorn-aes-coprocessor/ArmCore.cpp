@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmCore.cpp, the ARM1 processor core
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // The ARM1 processor: it runs one instruction at a time and takes exceptions. It knows nothing
 // of the AES board. Every memory access goes out through ArmBus (ArmCore.hpp), the interface the
@@ -161,8 +161,8 @@ void ArmCore::write_psr(uint32_t value, bool jumping) {
     // Otherwise the next instruction is the one just after the change; step() ends the delay
     // after it. A first-cycle read of a banked register gives the OR of the old and new banks'
     // registers, kept in the new bank (first_cycle_reg, ArmCore.hpp); everything else uses the
-    // new bank. Decided by the real AES, test 26 D1 to D3 (docs/arm1-and-aes.md, B6; HARDWARE.md,
-    // section 9).
+    // new bank. Decided by the real AES, test 26 D1 to D3 (docs/arm1-and-aes.md,
+    // B6).
     mode_just_changed_ = true;
     first_cycle_bank_ = bank_;
     bank_ = kBank[r15_ & 3];
@@ -378,7 +378,7 @@ uint32_t ArmCore::shifted_rm(uint32_t ir, bool& carry) {
             } else {
                 // ROR by 32 or more: the carry is bit 31 at 32, 64, 96 and so on, and 0 at every
                 // other amount. Decided by the real AES, test 5 Q2, test 9 and test 24 (no
-                // document gives it; results/real-aes-compare.md; HARDWARE.md section 9).
+                // document gives it; docs/arm1-and-aes.md, B9).
                 carry = r == 0 && bit(v, 31);
             }
             return ror32(v, r);
@@ -418,13 +418,13 @@ void ArmCore::exec_data(uint32_t ir) {
     } else {
         by_reg = bit(ir, 4);
         // Bit 7 of a shift by a register is ignored: an ordinary shift, no trap. Decided by the
-        // real AES, test 5 part 1 (HARDWARE.md section 9, was cpu.enc_a_bit7).
+        // real AES, test 5 part 1 (docs/arm1-and-aes.md, B3; was cpu.enc_a_bit7).
         op2 = shifted_rm(ir, shifter_c);
         if (by_reg) {
             bus_.internal(pc_from_instruction(12));  // DOC, SW p.14: one extra cycle.
             // A shift by a register takes one cycle more again: the next fetch is non-sequential.
-            // Decided by the real AES, test 2 RSH and test 20 (HARDWARE.md section 9, was
-            // time.reg_shift_next).
+            // Decided by the real AES, test 2's register-shift loop and test 20 (docs/arm1-and-aes.md,
+            // B12; was time.reg_shift_next).
             next_fetch_sequential_ = false;
         }
     }
@@ -504,7 +504,7 @@ void ArmCore::exec_single(uint32_t ir) {
     bool carry_for_rrx = r15_ & kFlagC;
     const uint32_t offset = has_rm ? shifted_rm(ir, carry_for_rrx) : ir & 0xFFF;
     // An offset shifted by a register costs one internal cycle (DOC, SW85 p.21). Decided by the
-    // real AES, test 5 Q4 (HARDWARE.md section 9, was time.ldr_reg_shift).
+    // real AES, test 5 Q4 (docs/arm1-and-aes.md, Part 3(b); was time.ldr_reg_shift).
     if (by_reg) {
         bus_.internal(pc_from_instruction(12));
     }
@@ -536,13 +536,10 @@ void ArmCore::exec_single(uint32_t ir) {
     // one used: post-indexed, the base before the offset. The real AES's test 7
     // (docs/arm1-and-aes.md, Part 3(b)).
     if (address & kBadAddress) {
-        // The bus cycle still runs, at the low 26 bits, and its result is thrown away. With
-        // adx.store_to_load a store runs as a read, so nothing is written.
-        if (load || opt_.adx_store_to_load) {
-            read_bus();
-        } else {
-            write_bus();
-        }
+        // The bus cycle still runs, at the low 26 bits, and its result is thrown away. A store
+        // runs as a read, so nothing is written. Decided by the real AES, test 33's A1
+        // (docs/arm1-and-aes.md, 1.5; was adx.store_to_load).
+        read_bus();
         take_abort();
         // The base is not written back, and R14 is the instruction + 8: the real AES's
         // test 7 (docs/arm1-and-aes.md, Part 3(b)).
@@ -566,17 +563,17 @@ void ArmCore::exec_single(uint32_t ir) {
     };
     if (load) {
         uint32_t value = read_bus();
-        // A word load from an address that is not a multiple of 4: cpu.word_unaligned. By default
-        // (IgnoreLowBits) the bus has already dropped the low two bits; Rotate turns the word.
-        if (!is_byte && opt_.word_unaligned == ArmOptions::WordUnaligned::Rotate) {
-            value = ror32(value, (address & 3) * 8);
-        }
+        // A word load from an address that is not a multiple of 4: the bus has dropped the low
+        // two bits, and the word is turned so that the addressed byte is in bits 0-7, as on the
+        // ARM2. A store just drops the low bits. Decided by the real AES, test 30
+        // (docs/arm1-and-aes.md, B1; was cpu.word_unaligned).
+        if (!is_byte) value = ror32(value, (address & 3) * 8);
         // An aborted load leaves every register as it was and enters the data abort.
         if (take_abort()) {
             enter(kVecDataAbort, kSvc, false, pc_from_instruction(8));
             return;
         }
-        // The internal cycle; after a load into R15 it is marked for time.refresh_internal.
+        // The internal cycle; after a load into R15 it is marked: a refresh may start under it.
         if (rd == 15) {
             bus_.internal_load_pc(pc_from_instruction(12));
         } else {
@@ -628,7 +625,7 @@ void ArmCore::exec_block(uint32_t ir) {
     // With S and outside user mode, STM uses the user bank. LDM with S uses the bank of the mode
     // it runs in, as if there were no S, and so does its writeback, R15 in the list or not.
     // Decided by the real AES, test 26 Q10, Q6I and Q6S, with 15 Nov's test 11 and Q6
-    // (HARDWARE.md section 9, was cpu.ldm_user_bank and cpu.ldm_pc_wb).
+    // (docs/arm1-and-aes.md, B4 and B5; was cpu.ldm_user_bank and cpu.ldm_pc_wb).
     const bool user_bank = privileged && psr_bit && !load;
     // Writes the new base back, to the user bank's base whenever the transfer uses the user bank.
     const auto write_back = [&](uint32_t value) {
@@ -658,9 +655,9 @@ void ArmCore::exec_block(uint32_t ir) {
             } else {
                 value = user_bank ? regs_[kBank[kUser][i]] : reg(i);
             }
-            // After an address exception, with adx.store_to_load, the cycles run as reads, so
-            // nothing is written.
-            if (address_fault && opt_.adx_store_to_load) {
+            // After an address exception the cycles run as reads, so nothing is written (as for
+            // a single store: test 33's A1).
+            if (address_fault) {
                 const uint32_t seen = bus_.read_word(at, !first);
                 if (watch_) watch_->data_access(at, seen, 4, false);
             } else {
@@ -676,16 +673,17 @@ void ArmCore::exec_block(uint32_t ir) {
         }
         next_fetch_sequential_ = false;  // DOC, SW p.32: the 2 N of STM.
     } else {
-        // What an LDM that faults still loads is set by ldm.fault_loads: Complete loads every
-        // register; StopOverwriting stops loading at the fault.
+        // An LDM that faults stops loading at the fault: after an address exception, which is
+        // taken on the first address, no register is loaded, and the base is still written
+        // back. Decided by the real AES, test 33's A2 and A3 (docs/arm1-and-aes.md, 1.5;
+        // was ldm.fault_loads). A data abort, which only abort strict raises, is treated the same
+        // way, as the ARM2 datasheet describes (DS87 6.6.7, 6.6.8, adapted).
         //
         // Waiting and landing: each word read is held in `waiting` and put in its register
-        // (`land`) only once the next word has been read, or after the last. That is how
-        // StopOverwriting loses the word before a fault as well as the faulting one. Under
-        // Complete every word lands. A loaded R15 is kept aside and used only at the end, and
-        // only if nothing faulted.
-        const bool complete = opt_.ldm_fault_loads == ArmOptions::LdmFaultLoads::Complete;
-        bool stopped = address_fault && !complete;
+        // (`land`) only once the next word has been read, or after the last. That is how the
+        // word before a data abort is lost as well as the faulting one. A loaded R15 is kept
+        // aside and used only at the end, and only if nothing faulted.
+        bool stopped = address_fault;
         int waiting = -1;
         uint32_t waiting_value = 0;
         uint32_t loaded_r15 = 0;
@@ -710,7 +708,7 @@ void ArmCore::exec_block(uint32_t ir) {
             const uint32_t value = bus_.read_word(at, !first);
             if (watch_) watch_->data_access(at, value, 4, false);
             if (take_abort()) {
-                stopped = !complete;
+                stopped = true;
                 data_abort = true;
             }
             address += 4;
@@ -723,8 +721,8 @@ void ArmCore::exec_block(uint32_t ir) {
             }
         }
         if (!stopped && waiting >= 0) land(waiting, waiting_value);
-        // The internal cycle after the last word; with R15 in the list it is marked for
-        // time.refresh_internal.
+        // The internal cycle after the last word; with R15 in the list it is marked: a refresh
+        // may start under it.
         if (bit(list, 15)) {
             bus_.internal_load_pc(pc_from_instruction(12));
         } else {
@@ -737,13 +735,13 @@ void ArmCore::exec_block(uint32_t ir) {
             bus_.internal(pc_from_instruction(12));
         }
 
-        // After a fault the base is updated even if the list loaded over it. Without writeback,
-        // StopOverwriting puts the old base back.
+        // After a fault the base is updated, in all 32 bits, even if the list loaded over it;
+        // without writeback the old base is put back.
         const bool faulted = address_fault || data_abort;
         if (faulted && rn != 15) {
             if (writeback) {
                 write_back(new_base);
-            } else if (!complete) {
+            } else {
                 reg(rn) = base;
             }
         }

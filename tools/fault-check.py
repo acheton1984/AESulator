@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # fault-check.py, puts each known fault in a copy and checks the tests notice
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Puts each known fault into a copy of the plugin code and checks that the tests notice.
 # Run from the project folder: python3 -u tools/fault-check.py | tee results/fault-check.log

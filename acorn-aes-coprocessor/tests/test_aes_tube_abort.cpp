@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_tube_abort.cpp, tests aborts and access checks at the Tube
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // The Tube addresses, ABORT, and how the map's cycles reach the timing.
 
@@ -27,44 +27,38 @@ TEST(mem_tube_registers, "Tube: eight registers a word apart, A2-A4 select, byte
     CHECK_EQ(b.tube.last_value, 0x5C);
 }
 
-TEST(mem_tube_repeat, "tube.addr_decode: repeats every 32 bytes in the lower half (INF, HW 5.3); nothing above; whole-region alternative") {
+TEST(mem_tube_repeat, "The Tube repeats every 32 bytes in the lower half (INF, HW 5.3); nothing answers above, and a read there sees the bus's last word (the real AES, 3 Dec 2026: test 35's U1, &A5; was tube.addr_decode)") {
     Board b;
     CHECK_EQ(b.mem.read_byte(TUBE + 0x7FFFE8, false), 0xA2);
+    b.clear_latch();
+    b.mem.write_word(0x100, 0xE38BB0A5, false);
+    b.mem.read_word(0x100, false);
     b.tube.reads = 0;
-    CHECK_EQ(b.mem.read_byte(TUBE + 0x800008, false), 0xFF);
+    CHECK_EQ(b.mem.read_byte(TUBE + 0x800008, false), 0xA5);
     CHECK_EQ(b.tube.reads, 0);
-    AesOptions o;
-    o.tube_addr_decode = M::TubeAddrDecode::WholeRegion;
-    Board c(o);
-    CHECK_EQ(c.mem.read_byte(TUBE + 0x800008, false), 0xA2);
 }
 
-TEST(mem_tube_width, "tube.width: a word access is the low byte on D0-D7 (DOC, sheet), the other lanes undriven (value UNK); undefined-data alternative, reads and writes (UNK)") {
+TEST(mem_tube_width, "A word read of a Tube register: its byte on D0-D7 (DOC, sheet), bits 8-31 the bus's last word (the real AES, 3 Dec 2026: test 35's W1, &E38BB007; was tube.width); a word write sends the low byte (INF)") {
     Board b;
-    CHECK_EQ(b.mem.read_word(TUBE + 8, false), 0xFFFFFFA2);
+    b.clear_latch();
+    b.mem.write_word(0x100, 0xE38BB0A5, false);
+    b.mem.read_word(0x100, false);
+    CHECK_EQ(b.mem.read_word(TUBE + 8, false), 0xE38BB0A2);
+    CHECK_EQ(b.tube.reads, 1);
     b.mem.write_word(TUBE + 4, 0x11223344, false);
     CHECK_EQ(b.tube.last_value, 0x44);
-    AesOptions o;
-    o.tube_width = M::TubeWidth::Undefined;
-    Board c(o);
-    CHECK_EQ(c.mem.read_word(TUBE + 8, false), 0xFFFFFFFF);
-    CHECK_EQ(c.tube.reads, 1);
-    c.mem.write_word(TUBE + 4, 0x11223344, false);
-    CHECK_EQ(c.tube.last_value, 0xFF);
-    c.mem.write_byte(TUBE + 4, 0x44, false);
-    CHECK_EQ(c.tube.last_value, 0x44);
 }
 
-TEST(mem_tube_byte_lanes, "Tube byte read with A0 or A1 set: the register is reached (INF, 7a: A2-A4 only) but the byte comes from an undriven lane (DOC, sheet D0-D7, HW 3.4; value UNK)") {
+TEST(mem_tube_byte_lanes, "Tube byte read with A0 or A1 set: the register is reached (INF, 7a: A2-A4 only) but the byte comes from an undriven lane, the bus's last word's (DOC, sheet D0-D7, HW 3.4; INF from the real AES's test 35)") {
     for (uint32_t lane : {1u, 2u, 3u}) {
         Board b;
-        CHECK_EQ(b.mem.read_byte(TUBE + 8 + lane, false), 0xFF);
+        b.clear_latch();
+        b.mem.write_word(0x100, 0x11223344, false);
+        CHECK_EQ(b.mem.read_byte(TUBE + 8 + lane, false), (0x11223344u >> (8 * lane)) & 0xFF);
         CHECK_EQ(b.tube.reads, 1);
         CHECK_EQ(b.tube.last_reg, 2);
     }
-    AesOptions o;
-    o.ram_absent_bank = M::RamAbsentBank::LastBus;
-    Board c(o);
+    Board c;
     c.clear_latch();
     c.mem.write_word(0x100, 0x11223344, false);
     CHECK_EQ(c.mem.read_byte(TUBE + 9, false), 0x33);
@@ -125,12 +119,13 @@ TEST(mem_strict_outside, "abort strict: anything outside them aborts, repeats an
     }
 }
 
-TEST(mem_strict_repeats_empty, "abort strict: a repeat is empty: no Tube access, no value, no store (USER, 31 Oct 2026; INF, 7a that the store stops)") {
+TEST(mem_strict_repeats_empty, "abort strict: a repeat is empty: no Tube access, no store, and a read gives the empty value, the bus's last word, as every read nothing answers (USER, 31 Oct 2026; INF, 7a that the store stops)") {
     Board* b = strict_board(4);
     b->clear_latch();
     b->mem.user_mode = true;
     b->tube.reads = 0;
-    CHECK_EQ(b->mem.read_byte(TUBE + 0x20, false), 0xFF);
+    b->mem.write_word(0x100, 0x123456AB, false);
+    CHECK_EQ(b->mem.read_byte(TUBE + 0x20, false), 0xAB);
     CHECK_EQ(b->tube.reads, 0);
     b->mem.abort_line = false;
     b->mem.write_word(TUBE + 0x24, 1, false);
@@ -141,7 +136,7 @@ TEST(mem_strict_repeats_empty, "abort strict: a repeat is empty: no Tube access,
     CHECK_EQ(b->mem.abort_line, true);
     b->mem.abort_line = false;
     CHECK_EQ(b->mem.read_word(0x100, false), 0x55);
-    CHECK_EQ(b->mem.read_word(ROM + 0x4020, false), 0xFFFFFFFF);
+    CHECK_EQ(b->mem.read_word(ROM + 0x4020, false), 0x55);
     delete b;
 }
 

@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_debugger.py, tests the debugger's registers, memory, steps, resets and stops through Beebium's client
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The AES's registers as Beebium's coprocessor debugger shows them (docs/user-guide.md,
 "The debugger"; the owner's answers, 18 Nov 2026, AGREED). A 14-word program loads
@@ -132,7 +132,7 @@ def state(stub):
 
 @pytest.mark.parametrize("mode", [USR, FIQ, IRQ, SVC], ids=["user", "fiq", "irq", "svc"])
 def test_registers_agree_in_each_mode(mode):
-    """4.2 (a), (b): every entry as the ARM loaded it, in each mode; R15 the spinning branch."""
+    """Every entry as the ARM loaded it, in each mode; R15 the spinning branch (docs/user-guide.md, "Registers")."""
     with running(mode) as stub:
         seen = state(stub)
     want = expected(mode)
@@ -154,8 +154,8 @@ def test_descriptor():
 
 
 def test_psr_write_ignored_and_registers_set():
-    """4.2 (c), (e): a PSR write changes nothing and the read-back is the true PSR; R0-R14 and
-    a bank register set and read back."""
+    """A PSR write changes nothing and the read-back is the true PSR; R0-R14 and
+    a bank register set and read back (docs/user-guide.md, "Registers")."""
     with running(SVC) as stub:
         request = pb.CpuState()
         request.registers.add(name="PSR", value=0)
@@ -334,8 +334,9 @@ def started(aes, program):
 
 
 def test_breakpoints():
-    """4.4b (a), (b), (c), (e): set while running, it stops before the instruction; Run steps
-    over it once and it stops on the next pass; deleted while paused, it stops nothing."""
+    """Set while running, a breakpoint stops before the instruction; Run steps over it once
+    and it stops on the next pass; deleted while paused, it stops nothing (docs/user-guide.md,
+    "Breakpoints and watchpoints")."""
     with Aes() as aes:
         stub = started(aes, LOOP)
         with host_running(aes):

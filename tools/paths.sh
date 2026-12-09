@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # paths.sh, reads aes-paths.sh and sets the defaults
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Sourced by our scripts, which set AES_SOURCE to this folder's parent first. Where things are:
 # aes-paths.sh beside tools/ holds what cannot be worked out, and a variable already set wins.

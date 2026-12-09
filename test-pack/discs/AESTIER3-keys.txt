@@ -1,0 +1,6 @@
+AESTIER3 function keys (after *EXEC KEYS):
+  f0  RUN11Q6  Q6 LDM with writeback
+  f1  RUN05P1  redundant encodings A
+  f2  RUN05P2  redundant encodings B
+  f3  RUN04N   4b region 10 read, answer N
+  no key: type *EXEC RUN04Y by hand (4b region 10 read, answer Y)

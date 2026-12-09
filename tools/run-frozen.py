@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-frozen.py, runs every program on the frozen test discs
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """Runs every program on the frozen test discs, each on a fresh boot and its own copy, and
 writes its spool log and a summary to a folder. The test: each program ends and
@@ -60,8 +60,8 @@ if "--rom" in sys.argv:
         sys.exit("--rom needs at least 8 hex digits of the SHA-1")
     # The tests read the ROM under Beebium's name for it, as tools/paths.sh sets it.
     os.environ["AES_ROM"] = os.environ["BEEBIUM_AES_ROM_FILEPATH"] = str(rom_by_hash(sys.argv[at + 1]))
+    print("ROM", sys.argv[at + 1], "(by its SHA-1; path not shown)", flush=True)
     del sys.argv[at:at + 2]
-    print("ROM", os.environ["AES_ROM"], flush=True)
 
 import dfs_image  # noqa: E402
 from aes_host import Aes, calls_on_r2, copy_frozen, frozen_unchanged  # noqa: E402
@@ -72,8 +72,6 @@ DISCS = {
     "AESTIER2": ["RUN03", "RUN13", "RUN06", "RUN10", "RUN04P1", "RUN08", "RUN11"],
     "AESTIER3": ["RUN11Q6", "RUN05P1", "RUN05P2", "RUN04N", "RUN04Y"],
     "AESTIER4": ["RUN17", "RUN18", "RUN19"],
-    "AESTIER6": ["RUNALL"],
-    "AESTIER7": ["RUN23", "RUN25", "RUN19", "RUN05P1", "RUN26"],
 }
 EXEC_HANDLE = 0x0256  # INF, MOS 1.20's copy of the *EXEC handle, as OSBYTE &C6 reads it.
 LIMIT_SECONDS = 900

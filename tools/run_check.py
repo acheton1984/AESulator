@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run_check.py, checks a run's text for its end line and Executive messages
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The one check the run scripts share. A run that
 stops with an Executive message falls back to the prompt, so the prompt is no proof: the text

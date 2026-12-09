@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_timing.cpp, tests the board timing
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // Time in crystal ticks: 50 ns each. Refresh is moved out of the way in most tests
 // so that one cost is seen at a time.
@@ -152,7 +152,7 @@ TEST(time_refresh_internal, "Refresh: an internal cycle in RAM holds SEQ high (D
     CHECK_EQ(v.ticks(), 210 + 3 + 9);
 }
 
-TEST(time_refresh_internal_six, "time.refresh_internal: a refresh due during the internal cycle after the data of a load into R15 starts under it; before the jump's non-sequential fetch it nets 6 ticks, not 9 (INF from DOC, HW 5.1.4, PHIEN; the real AES, 2 Dec 2026, test 23 TRAP 1032 cs; docs/arm1-and-aes.md, B13)") {
+TEST(time_refresh_internal_six, "A refresh due during the internal cycle after the data of a load into R15 starts under it; before the jump's non-sequential fetch it nets 6 ticks, not 9 (INF from DOC, HW 5.1.4, PHIEN; the real AES, 2 Dec 2026, test 23 TRAP 1032 cs; docs/arm1-and-aes.md, B13)") {
     AesOptions o;
     AesTiming t(o);
     for (int i = 0; i < 70; i++) t.memory_cycle(true, Place::Ram, 0x1004);
@@ -175,21 +175,11 @@ TEST(time_refresh_internal_six, "time.refresh_internal: a refresh due during the
     CHECK_EQ(v.ticks(), 3 + 6);
 }
 
-TEST(time_refresh_internal_not_shift, "time.refresh_internal: any other internal cycle, a register shift's, holds the refresh back, 9 on the next N cycle (the real AES: board-check's RSH, 15 Nov, and test 20's RS loops, 2 Dec 2026, read 152 cs, as 9 always; other internal cycles held as before, UNK)") {
+TEST(time_refresh_internal_not_shift, "Any other internal cycle, a register shift's, holds the refresh back, 9 on the next N cycle, a jump's included (the real AES: test 2's register-shift loop, 15 Nov, and test 20's, 2 Dec 2026, read 152 cs, as 9 always; test 32's register-shifted jump, 3 Dec 2026, 1048 cs; other internal cycles held as before, UNK; was time.refresh_internal)") {
     AesOptions o;
     AesTiming t(o);
     for (int i = 0; i < 70; i++) t.memory_cycle(true, Place::Ram, 0x1004);
     t.internal_cycle(Place::Ram, 0x1008);
-    t.memory_cycle(false, Place::Ram, 0x2000);
-    CHECK_EQ(t.ticks(), 210 + 3 + 6 + 9);
-}
-
-TEST(time_refresh_internal_held, "time.refresh_internal alternative: an internal cycle in RAM holds the refresh back, so it costs 9 on the next N cycle (AESulator before 2.2.0)") {
-    AesOptions o;
-    o.time_refresh_internal = M::RefreshInternal::Held;
-    AesTiming t(o);
-    for (int i = 0; i < 70; i++) t.memory_cycle(true, Place::Ram, 0x1004);
-    t.internal_cycle(Place::Ram, 0x1008, true);
     t.memory_cycle(false, Place::Ram, 0x2000);
     CHECK_EQ(t.ticks(), 210 + 3 + 6 + 9);
 }

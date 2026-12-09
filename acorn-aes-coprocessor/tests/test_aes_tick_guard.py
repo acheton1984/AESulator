@@ -13,14 +13,14 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_tick_guard.py, a whole program's tick total, read by the debugger, against a recorded number
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The emulator's ticks for one whole Tak(18,12,6), our AsTAK1t on the plugin's test disc, between
 two breakpoints: the MOV R1,#18 that starts the call (&102C) and the instruction the BL returns to
 (&103C). The tripwire sees only centisecond readings, so a one-tick change in a cycle's cost passes
 it; here it moves the total by thousands. A regression guard on the emulator, not evidence about a
 real board: the number is what this emulator charged on 2 Dec 2026, re-recorded for 2.2.0's
-one-register LDM (step 14.8; 5,464,479 before, on 19 Nov 2026)."""
+one-register LDM (5,464,479 before, on 19 Nov 2026)."""
 import time
 
 from aes_host import Aes, copy_test_disc
@@ -28,11 +28,11 @@ from aes_host import Aes, copy_test_disc
 from beebium.client._proto import debugger_pb2 as pb
 
 START, END = 0x102C, 0x103C  # AsTAK1t, read from the disc's binary (INF, a disassembly).
-TICKS = 5_660_047  # Recorded 2 Dec 2026 (step 14.8, 2.2.0's defaults) and the 1.01 ROM: the middle of
+TICKS = 5_660_047  # Recorded 2 Dec 2026 (2.2.0's defaults) and the 1.01 ROM: the middle of
 # six runs, 5,659,962 to 5,660,133.
 # Refresh runs on its own clock (AesTiming, time.refresh_period 192 ticks), so where the call
 # starts against it moves the total. Since 2.2.0 a refresh that lands on the internal cycle of a
-# return by LDMFD SP!,{PC} nets 6 ticks, not 9 (time.refresh_internal), so the start decides how
+# return by LDMFD SP!,{PC} nets 6 ticks, not 9 (AesTiming, the board's test 23), so the start decides how
 # many do: the six runs spread over 171 ticks, in steps of 3. 300 either way allows 100 such
 # refreshes; one tick more a call would add about 63,600.
 REFRESH_SPREAD = 300

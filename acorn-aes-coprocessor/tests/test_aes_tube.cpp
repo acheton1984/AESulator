@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_tube.cpp, tests the Tube link and the time budget
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // AesTube: the ARM side of the Tube, driven as Beebium drives it, with Beebium's Tube chip
 // linked and called. The chip is apparatus here, not evidence. Each test names the document

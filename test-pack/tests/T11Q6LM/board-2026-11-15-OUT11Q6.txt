@@ -1,0 +1,14 @@
+*| Q6 LDM with writeback
+T11Q6LM
+T11Q6LM Q6 v2
+T11 CMD   T11Q6LM
+T11 START &00000000 &00004C6B 
+T11 ADDR  code &00001000 end &00001584 stack &00001584 lim &003FB000 
+T11 EXPECT under 1 s; may end the run
+T11 Q6   w=&00001360 user r13 before=&00001584 
+T11 Q6   pc=&8C001193 svc r13=&00001364 user r13=&00001584 
+T11 Q6   restored svc r13=&00000E00 user r13=&00001584 
+T11 DONE
+
+Finished after 0.59 sec.
+*SPOOL

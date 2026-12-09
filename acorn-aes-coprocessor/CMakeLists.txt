@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # CMakeLists.txt, builds the plugin inside Beebium's tree
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # The AES plugin, built inside a Beebium working copy, as Beebium's guide asks (section 7).
 # A copy of acorn-aes-coprocessor/ lands in src/extensions/acorn-aes-coprocessor: see tools/plugin-build.sh.

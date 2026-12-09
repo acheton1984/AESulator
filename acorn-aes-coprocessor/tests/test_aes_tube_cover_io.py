@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_tube_cover_io.py, tests the OSWORD and file Tube calls
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The rest of the SWI index and Tube tables that typed words can reach.
 

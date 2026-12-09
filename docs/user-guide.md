@@ -8,9 +8,18 @@ The plugin adds the Acorn ARM Evaluation System (AES) to the Beebium BBC Micro e
 
 The aim is cycle accuracy: the ARM1 should run at the AES's speed, cycle by cycle, and not just give the right answers. Its timing comes from Acorn's documents, the board's circuit and tests on a real AES; nothing was adjusted to fit a benchmark score.
 
-The BBC BASIC benchmark ClockSp 2.01 scores 35.83 on the plugin, against 35.71 on a real AES and 35.68 (<https://stardot.org.uk/forums/viewtopic.php?p=128579#p128579>) and 35.73 (<https://stardot.org.uk/forums/viewtopic.php?p=147162#p147162>) reported for two others.
+The BBC BASIC benchmark ClockSp 2.01 scores 35.72 on the plugin, against 35.71 on a real AES and 35.68 (<https://stardot.org.uk/forums/viewtopic.php?p=128579#p128579>) and 35.73 (<https://stardot.org.uk/forums/viewtopic.php?p=147162#p147162>) reported for two others.
 
-Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. The design document, [The ARM1 and the AES](arm1-and-aes.md), lists them, with what the ARM1 and the AES are and the evidence.
+Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. Three are settings (below). The rest, in 2.3.0, are changed by editing their default in `acorn-aes-coprocessor/AesOptions.hpp` or `ArmCore.hpp` and rebuilding:
+
+- `cpu.reset_r14`: R14_svc after reset. Default `r15-minus-4`; or `r15`.
+- `ram.power_on`: RAM at power-on. Default `zero`; or `random`.
+- `boot.latch`: when the ROM leaves address 0. Default `any-write`; or `ram-writes-only`.
+- `tube.prst_level`: how the host's reset holds the ARM. Default `holds`; or `pulse`.
+- `time.refresh_period` 192, `time.refresh_cost` 9, `time.rom_wait` 8 and `time.tube_wait` 2: the board's timing, in ticks of the 20 MHz crystal or clocks of its logic.
+- `access.check`: an aid that logs or aborts suspect accesses. Default `off`.
+
+The design document, [The ARM1 and the AES](arm1-and-aes.md), opens with the reference in tables, what the ARM1 and the AES do and where each fact comes from, then says what is still not known, and gives the evidence.
 
 ## How it was built
 
@@ -18,7 +27,7 @@ It was written from Acorn's documents, the circuit diagram and the ROM's own cod
 
 ## What the tests do
 
-The tests check that the plugin behaves as Acorn's documents say, and that real ROM code runs on it: the AES's Executive and the host's own ROM code. They do not compare it with a real AES. Their expected results were written from the documents and the Executive's source, never from an emulator. How to run them, how skips work, and the check that breaks the code on purpose to see whether the tests notice: `acorn-aes-coprocessor/README.md`.
+The tests check that the plugin behaves as Acorn's documents say, and that real ROM code runs on it: the AES's Executive and the host's own ROM code. Where a real AES showed that it does something else, or settled something the documents leave open, the expected result is the board's: the instruction timings, the register banks after a mode change, unaligned loads, address exceptions, and reads where nothing answers (the design document's Part 1 marks each such row "Board"). The other expected results were written from the documents and the Executive's source. None comes from an emulator. The tests themselves don't run on a real AES; the programs that did, with the board's results beside AESulator's, are in the test pack: [its guide](test-pack.md). How to run them, how skips work, and the check that breaks the code on purpose to see whether the tests notice: `acorn-aes-coprocessor/README.md`.
 
 ## Running it
 
@@ -39,9 +48,9 @@ The wording for each setting is taken from the plugin's manifest; the `rom` sett
   - A bare file name works when the file is in the folder the server was started in. Started from another folder, the server stops with `Error: acorn-aes-coprocessor rom 'myrom.rom' is not a rom this extension ships (for a file of your own, give its path, e.g. ./myrom.rom)`.
   - `rom=acorn-aes-executive_1_00.rom`, or no `rom=` at all, uses the ROM Beebium includes, from any folder.
 - **`ram`**, "Memory": "How much memory the AES has." Default `4`.
-  - `2`, "2 MB": "The AES with its memory card removed."
+  - `2`, "2 MB": "The AES with its memory card removed." The missing banks read the bus's last word, and a write there is lost, as a real AES with its card out showed (the design document, section 1.4).
   - `4`, "4 MB": "The standard AES."
-- **`abort`**, "Memory aborts": "An emulator aid: whether the ARM is told when it accesses memory that isn't emulated." Default `off`.
+- **`abort`**, "Memory aborts": "An emulator aid: whether the ARM1 is told when it accesses memory that isn't emulated." Default `off`.
   - `off`, "Off (as hardware)": "No aborts are raised."
   - `strict`, "Strict": "An abort is raised for any access outside the emulated memory."
 
@@ -59,7 +68,7 @@ On boot, the screen should show the AES banner, `ARM Second Processor 4096K`, an
 
 The AES also boots on Beebium's Master 128, `beebium-master-128`, with MOS 3.20 and with MOS 3.50 (the `master-128-mos-3-50` preset), on the external Tube.
 
-The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.2.0`.
+The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.3.0`.
 
 ## The debugger
 

@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # fault-list.py, the list of faults
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # The faults for tools/fault-check.py. Each is (name, exact text, text to put in its place),
 # in acorn-aes-coprocessor/ArmCore.cpp, or (file, name, exact text, new text) for another file. Only the
@@ -42,7 +42,17 @@
 # by two, 106 to 158 by three, and 160 to 162 by four. Faults 4, 5, 7, 21, 38, 83, 94, 96, 135, 149, 150, 155 and 156
 # to 158 (new numbers) were restated then on the lines the change left; each plants the same fault as before, but 38
 # now on STM^, the only user-bank writeback left.
-# Fault 66 is expected to show MISSED: step() cannot restart while the reset line is held, so it changes nothing.
+# The old faults 31, Wrapped STRB writes a word, and 106 and 107, Tube Undefined ignored on writes and on reads, were dropped
+# in step 17.7 (8 Dec 2026): each lived only in code that went when cpu.word_unaligned and tube.width became plain code
+# (step 17.1). So 32 to 105 moved down by one and 108 to 158 by three. Faults 39, 73, 104, 133 and 155 (new numbers; the
+# old 40, 74, 105, 136 and 158) were restated then on the lines step 17.1 left; each plants the same fault as before.
+# Fault 65 (66 before step 17.7) is expected to show MISSED: step() cannot restart while the reset line is held, so it changes nothing.
+# Faults 38 and 74 are expected to show MISSED too, from step 17.1 and 17.3 on (found in step 17.7's run, 8 Dec 2026): each
+# now plants a change no program can see. 38, LDM fault loads the PC: R15 is the last register an LDM loads, and it lands
+# only when nothing faulted, so a faulting LDM never has a PC to load. 74, Absent write kept: the write lands in the
+# emulator's RAM array beyond the fitted 2 MB, but a read there gives the bus's last word, and nothing else reads that part
+# of the array. Fault 39 is a real gap, not such a case: with abort strict (an emulator aid, not hardware), an LDM with
+# writeback whose base, early in its list, lands before a data abort keeps the loaded base; no test does that yet.
 
 F=[
 ("FIQ R10 not banked","{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16,","{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16,"),
@@ -75,7 +85,6 @@ F=[
 ("LDR to R15 changes PSR","set_pc(value);  // DOC, SW p.21: never the PSR.","r15_ = value;"),
 ("STR R15 ignores switch, +8","r15_from_instruction(12) : reg(rd)","r15_from_instruction(8) : reg(rd)"),
 ("STM R15 ignores switch, +8","value = r15_from_instruction(12);","value = r15_from_instruction(8);"),
-("Wrapped STRB writes a word (old bug)","        } else {\n            write_bus();\n        }\n        take_abort();","        } else {\n            bus_.write_word(bus_address & ~3u, store_value, false);\n        }\n        take_abort();"),
 ("Post-index does not write back","!pre || wb_bit","wb_bit"),
 ("Address check uses the base","test 7\n    // (docs/arm1-and-aes.md, Part 3(b)).\n    if (address & kBadAddress) {","test 7\n    // (docs/arm1-and-aes.md, Part 3(b)).\n    if (base & kBadAddress) {"),
 ("LDR fault writes base back","        // test 7 (docs/arm1-and-aes.md, Part 3(b)).\n        enter(","        // test 7 (docs/arm1-and-aes.md, Part 3(b)).\n        if (writeback && rn != 15) reg(rn) = moved;\n        enter("),
@@ -84,7 +93,7 @@ F=[
 ("STM ^ ignores user bank","value = user_bank ? regs_[kBank[kUser][i]] : reg(i);","value = reg(i);"),
 ("STM^ writeback to the current bank","(user_bank ? regs_[kBank[kUser][rn]] : reg(rn)) = value;","(false ? regs_[kBank[kUser][rn]] : reg(rn)) = value;"),
 ("LDM fault loads the PC","if (r15_loaded && !faulted) {","if (r15_loaded) {"),
-("LDM fault leaves base as loaded","            if (writeback) {\n                write_back(new_base);\n            } else if (!complete) {","            if (!complete) {"),
+("LDM fault leaves base as loaded","            if (writeback) {\n                write_back(new_base);\n            } else {\n                reg(rn) = base;\n            }","            if (!writeback) {\n                reg(rn) = base;\n            }"),
 ("Alternative does not restore base","                reg(rn) = base;\n            }\n        }\n\n        // DOC, SW p.40","            }\n        }\n\n        // DOC, SW p.40"),
 ("LDM alternative: previous load not lost","                if (waiting >= 0) land(waiting, waiting_value);\n                waiting = i;\n                waiting_value = value;","                land(i, value);"),
 ("LDR ends with N fetch","next_fetch_sequential_ = load;","next_fetch_sequential_ = false;"),
@@ -118,7 +127,7 @@ F=[
 ('AesMemory.cpp','Bank test off by one bank','if (offset < fitted_bytes_) return {Kind::Ram, offset, true};','if (offset <= fitted_bytes_) return {Kind::Ram, offset, true};'),
 ('AesMemory.cpp','ROM no repeat by default','(addr & kRegion) & (kRomBytes - 1), true}','addr & kRegion, (addr & kRegion) < kRomBytes}'),
 ('AesMemory.cpp','Tube select wrong bits','return (addr >> 2) & 7; }','return (addr >> 1) & 7; }'),
-('AesMemory.cpp','Upper Tube half selected','const bool lower = !(addr & kUpperHalf);','const bool lower = true;'),
+('AesMemory.cpp','Upper Tube half selected','return {Kind::Tube, addr, !(addr & kUpperHalf)};','return {Kind::Tube, addr, true};'),
 ('AesMemory.cpp','Absent write kept','} else if (target.kind == Kind::Ram && target.fitted) {\n        // ram.absent_write','} else if (target.kind == Kind::Ram) {\n        // ram.absent_write'),
 ('AesMemory.cpp','ROM write suspect dropped','    if (target.kind == Kind::Rom) suspect();\n',''),
 ('AesMemory.cpp','Words big-endian','return bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16 | uint32_t(bytes[at + 3]) << 24;','return bytes[at + 3] | bytes[at + 2] << 8 | bytes[at + 1] << 16 | uint32_t(bytes[at]) << 24;'),
@@ -149,9 +158,7 @@ F=[
 ('AesMemory.cpp','Internal drops the address','timing_.internal_cycle(place_of(decode(addr, false), addr), addr);','timing_.internal_cycle(AesTiming::Place::Ram, 0);'),
 ('AesMemory.cpp','access.check abort ignores off','if (opt_.access_check == AesOptions::MachineCheck::Abort && !abort_tied()) abort_line = true;','if (opt_.access_check == AesOptions::MachineCheck::Abort) abort_line = true;'),
 ('AesMemory.cpp','Tube byte ignores the lane','return (word >> (8 * (target.offset & 3))) & 0xFF;\n}\n\n// boot.latch','return word & 0xFF;\n}\n\n// boot.latch'),
-('AesMemory.cpp','Tube lanes read 0','(undriven() & ~0xFFu) |','',2),
-('AesMemory.cpp','Tube Undefined ignored on writes','uint8_t(low_byte ? value : undriven())','uint8_t(value)'),
-('AesMemory.cpp','Tube Undefined ignored on reads','value = opt_.tube_width == AesOptions::TubeWidth::LowByte ? lanes : undriven();','value = lanes;'),
+('AesMemory.cpp','Tube lanes read 0','(last_bus_ & ~0xFFu) |','',2),
 ('AesMemory.cpp','Last bus misses writes','    last_bus_ = value;\n}\n','}\n'),
 ('AesMemory.cpp','Last bus byte on one lane','last_bus_ = value * 0x01010101u;','last_bus_ = value;'),
 ('AesMemory.cpp','Last bus misses Tube and byte reads','    last_bus_ = word;\n',''),
@@ -183,7 +190,7 @@ F=[
 ("MUL encoding multiplies, as the ARM2","        by_reg = bit(ir, 4);\n","        by_reg = bit(ir, 4);\n        if (by_reg && bit(ir, 7) && ((ir >> 5) & 3) == 0 && (ir & 0x0FC00000) == 0) { reg(rn) = reg(ir & 15) * reg((ir >> 8) & 15); return; }\n"),
 # Faults 145-146: the OSBGET and OSBPUT reply bytes. They are caught by the server tests test_bget_reply_bytes and
 # test_bput_reply_is_7f; tools/fault-check.py runs only the headless tests, so it may show them MISSED.
-('AesMemory.cpp','R2 data reads lose bit 7','(undriven() & ~0xFFu) | tube_.read(tube_register(addr));','(undriven() & ~0xFFu) | (tube_.read(tube_register(addr)) & (tube_register(addr) == 3 ? 0x7F : 0xFF));'),
+('AesMemory.cpp','R2 data reads lose bit 7','(last_bus_ & ~0xFFu) | tube_.read(tube_register(addr));','(last_bus_ & ~0xFFu) | (tube_.read(tube_register(addr)) & (tube_register(addr) == 3 ? 0x7F : 0xFF));'),
 ('AesMemory.cpp','R2 data byte writes of &80 up lose bit 0','if (target.fitted) tube_.write(tube_register(addr), value);','if (target.fitted) tube_.write(tube_register(addr), tube_register(addr) == 3 && value >= 0x80 ? uint8_t(value & 0xFE) : value);'),
 # Faults 147-151: abort strict from the first user-mode access (USER, 4 Nov 2026).
 ('AesMemory.cpp','Reset leaves strict on','    strict_on_ = false;\n',''),
@@ -209,5 +216,5 @@ F=[
 ("Mode change: first-cycle reads not ORed","    or_kept_in_new_ = true;","    or_kept_in_new_ = false;"),
 ("LDM PC^ writeback to the user bank","    const bool user_bank = privileged && psr_bit && !load;","    const bool user_bank = privileged && psr_bit && (!load || list == 0x8000);"),
 ("LDM^ loads the user bank, R15 not in the list","    const bool user_bank = privileged && psr_bit && !load;","    const bool user_bank = privileged && psr_bit && (!load || !bit(list, 15));"),
-('AesMemory.cpp','Region 10 reads nothing','    if (target.kind == Kind::Region10) return last_bus_;','    if (target.kind == Kind::Region10) return undriven();'),
+('AesMemory.cpp','Region 10 reads nothing','    return last_bus_;\n}','    if (target.kind == Kind::Region10) return 0xFFFFFFFFu;\n    return last_bus_;\n}'),
 ]

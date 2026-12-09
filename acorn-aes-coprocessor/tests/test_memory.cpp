@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_memory.cpp, tests LDR, STR, LDM and STM
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // LDR, STR, LDM and STM.
 
@@ -156,26 +156,27 @@ TEST(q4_ldr_rs, "Q4: a register-shifted offset exists (DOC, DS13, SW85 p.21; the
     CHECK_EQ(c.n, 1);
 }
 
-TEST(unaligned, "cpu.word_unaligned: low bits ignored (UNK); Rotate alternative (DS87 6.5.3)") {
+TEST(unaligned, "A word load from an unaligned address is rotated, the addressed byte in bits 0-7; a store drops the low bits (the real AES, 3 Dec 2026: test 30, every case; was cpu.word_unaligned)") {
     Rig k;
     k.bus.poke(D, 0x44332211);
-    k.load(A, {ldr_imm(LOAD | PRE | UP, 0, 1, 1), ldr_imm(PRE | UP, 2, 1, 1)});
+    k.bus.poke(D + 4, 0x88776655);
+    k.load(A, {ldr_imm(LOAD | PRE | UP, 0, 1, 0), ldr_imm(LOAD | PRE | UP, 0, 1, 1), ldr_imm(LOAD | PRE | UP, 0, 1, 2),
+               ldr_imm(LOAD | PRE | UP, 0, 1, 3), ldr_imm(PRE | UP, 2, 1, 2 + 16), ldr_imm(PRE | UP, 2, 1, 1 + 32)});
     k.start(A);
     k.r(1) = D;
     k.r(2) = 0xAABBCCDD;
+    // T30's L0 to L3: the word at D, turned by 0, 8, 16 and 24 bits.
+    for (uint32_t want : {0x44332211u, 0x11443322u, 0x22114433u, 0x33221144u}) {
+        k.step();
+        CHECK_EQ(k.r(0), want);
+    }
+    // T30's S2 and S1: the word lands whole at the aligned address, the next word untouched.
     k.step();
-    CHECK_EQ(k.r(0), 0x44332211);
+    CHECK_EQ(k.bus.peek(D + 16), 0xAABBCCDD);
+    CHECK_EQ(k.bus.peek(D + 20), 0);
     k.step();
-    CHECK_EQ(k.bus.peek(D), 0xAABBCCDD);
-    O o;
-    o.word_unaligned = O::WordUnaligned::Rotate;
-    Rig m(o);
-    m.bus.poke(D, 0x44332211);
-    m.load(A, {ldr_imm(LOAD | PRE | UP, 0, 1, 1)});
-    m.start(A);
-    m.r(1) = D;
-    m.step();
-    CHECK_EQ(m.r(0), 0x11443322);
+    CHECK_EQ(k.bus.peek(D + 32), 0xAABBCCDD);
+    CHECK_EQ(k.bus.peek(D + 36), 0);
 }
 
 TEST(ldr_rs_bit7, "Guess, 7a: bit 7 on a register-shifted offset is ignored, as in data processing (INF, SW p.19)") {

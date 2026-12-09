@@ -1,6 +1,6 @@
 # Building AESulator
 
-AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.24.1 (commit `cd1cdf6`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.2.0 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
+AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.24.1 (commit `cd1cdf6`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.3.0 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
 
 ## 1. Get Beebium
 
@@ -76,7 +76,7 @@ From this package's folder, first the plugin's own tests:
 acorn-aes-coprocessor/tests/run-tests.sh
 ```
 
-They take about a minute and print almost nothing until a summary line. With the tested ROM (SHA-1 starting `f86bbc48`) it is `288 tests, 0 failed, 0 skipped`. A ROM with no facts file skips the tests that need one, and each `SKIPPED` line says why.
+They take about a minute and print almost nothing until a summary line. With the tested ROM (SHA-1 starting `f86bbc48`) it is `282 tests, 0 failed, 0 skipped`. A ROM with no facts file skips the tests that need one, and each `SKIPPED` line says why.
 
 Then the tests in the built server:
 

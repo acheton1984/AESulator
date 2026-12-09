@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_main.cpp, the test runner
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 #include "ArmTest.hpp"
 

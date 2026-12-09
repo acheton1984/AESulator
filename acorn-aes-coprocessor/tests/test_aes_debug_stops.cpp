@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_debug_stops.cpp, tests the debugger's breakpoints and watchpoints
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // Breakpoints and watchpoints, over the rig in DebugRig.hpp. The design: docs/user-guide.md,
 // "The debugger". Split from test_aes_debug.cpp at 500 lines.

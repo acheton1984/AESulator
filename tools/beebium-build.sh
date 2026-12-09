@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # beebium-build.sh, configures and builds Beebium
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Configures and builds Beebium. Paths: tools/paths.sh. Libraries kept in a folder of their own,
 # outside the system's, are named by CMAKE_PREFIX_PATH.

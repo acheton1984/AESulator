@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // ArmCore.hpp, the core's interface, switches and bus
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // The ARM1 processor's interface: its switches (ArmOptions), the bus it reaches memory through
 // (ArmBus), the debugger's watch on loads and stores (ArmWatch), and the core itself (ArmCore).
@@ -23,23 +23,13 @@
 #include <cstdint>
 
 // The core's switches: behaviours the real AES has not settled. The field x is the setting
-// cpu.x (a few are named adx.x or ldm.x), listed with its choices in AesOptions.cpp and
-// carried inside AesOptions as its `cpu` member. What each decides:
-//   word_unaligned:     what LDR of a word from an address that is not a multiple of 4 gives.
+// cpu.x, listed with its choices in AesOptions.cpp and carried inside AesOptions as its `cpu`
+// member. What each decides:
 //   reset_r14:          what R14_svc holds after reset: R15 less 4, or R15.
-//   adx_store_to_load:  whether a store to an address past the 26-bit range runs as a read.
-//   ldm_fault_loads:    whether an LDM that faults still loads every register.
 struct ArmOptions {
-    enum class WordUnaligned { IgnoreLowBits, Rotate };
     enum class ResetR14 { R15Minus4, R15 };
-    enum class LdmFaultLoads { Complete, StopOverwriting };
-
-    WordUnaligned word_unaligned = WordUnaligned::IgnoreLowBits;
 
     ResetR14 reset_r14 = ResetR14::R15Minus4;
-
-    bool adx_store_to_load = true;
-    LdmFaultLoads ldm_fault_loads = LdmFaultLoads::Complete;
 };
 
 // The bus: the only way the core reaches memory. The core knows nothing of RAM, ROM or timing;
@@ -59,7 +49,7 @@ public:
     virtual void internal(uint32_t addr) = 0;
     // The internal cycle after the data of a load into R15 (LDR PC, LDM with PC), before the
     // jump's fetch. The same as internal() unless the board tells them apart: AesTiming lets a
-    // refresh start under it (time.refresh_internal).
+    // refresh start under it (the real AES, tests 23 and 32).
     virtual void internal_load_pc(uint32_t addr) { internal(addr); }
 
     // Set by the board to abort the access under way. It applies to that one cycle, so the core

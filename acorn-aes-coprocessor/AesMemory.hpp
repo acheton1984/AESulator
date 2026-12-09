@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesMemory.hpp, the memory map's interface
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // AesMemory, the board's memory and I/O as the ARM core sees it (see AesMemory.cpp for the map),
 // and TubePort, its link to the Tube chip.
@@ -120,8 +120,6 @@ private:
     Target start_write(uint32_t addr, bool seq);
     // The word a read sees from anything but the Tube.
     uint32_t read_lanes(const Target& target) const;
-    // What a lane reads when nothing drives it.
-    uint32_t undriven() const;
     // Reads a Tube register onto lane 0.
     uint32_t tube_lanes(uint32_t addr);
     // True when the abort setting is off, which means no abort at all.
@@ -139,7 +137,8 @@ private:
     std::vector<uint8_t> ram_;  // Always 4 MB; see the constructor.
     std::vector<uint8_t> rom_;
     uint32_t fitted_bytes_;
-    uint32_t last_bus_ = 0;  // The bus's last value, for ram.absent_bank's LastBus choice.
+    uint32_t last_bus_ = 0;  // The bus's last value: what every read that nothing answers sees,
+                             // and the Tube's undriven lanes.
     bool boot_latch_ = true;  // While set, reads at low addresses get the ROM.
     bool strict_on_ = false;  // Whether abort strict's checking has started.
     int suspect_accesses_ = 0;

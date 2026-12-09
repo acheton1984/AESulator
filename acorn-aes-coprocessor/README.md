@@ -29,7 +29,7 @@ It copies the source to a scratch folder under Beebium's build folder, builds th
 
     EXTRA_FLAGS="-fsanitize=address,undefined" acorn-aes-coprocessor/tests/run-tests.sh
 
-The milestone run takes the Executive ROM from reset to its first Tube access at 2 and 4 MB, with `abort` off and strict, then traces it under strict, all with both empty-read values of `ram.absent_bank`:
+The milestone run takes the Executive ROM from reset to its first Tube access at 2 and 4 MB, with `abort` off and strict, then traces it under strict:
 
     acorn-aes-coprocessor/tests/run-milestone.sh <rom file>
 
@@ -41,4 +41,4 @@ Run it from the project folder. The list of breakages, and how to add one: `tool
 
 ## Rules
 
-Each test names the fact it checks. A test is changed only when the test itself is wrong or a newly found document overrides it, and every change is reported with its reason. Each comment names the source of a behaviour. A label in a comment says what kind of source it is: DOC a document, SRC source code or the ROM's own bytes, INF inferred, USER the project owner's own knowledge, AGREED a proposal the owner approved, UNK not known.
+Each test names the fact it checks. A test is changed only when the test itself is wrong or a newly found document overrides it, and every change is reported with its reason. Each comment names the source of a behaviour. A label in a comment says what kind of source it is: DOC a document, SRC source code or the ROM's own bytes, INF inferred, USER the project owner's own knowledge, AGREED a proposal the owner approved, UNK not known. Comments that cite the real AES point to the design document, `docs/arm1-and-aes.md` (a Part 1 row, a B-number or a Part 3 test).

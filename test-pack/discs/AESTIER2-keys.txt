@@ -1,0 +1,8 @@
+AESTIER2 function keys (after *EXEC KEYS):
+  f0  RUN03    test 3 ROM, RAM and Tube loads
+  f1  RUN13    test 13 loop placement
+  f2  RUN06    test 6 Tube call cost
+  f3  RUN10    test 10 R15 edge cases
+  f4  RUN04P1  test 4 memory map, read only
+  f5  RUN08    test 8 undefined instruction
+  f6  RUN11    test 11 modes and banks

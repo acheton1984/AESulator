@@ -20,6 +20,8 @@ Read `docs/user-guide.md`: what the plugin is, how accurate it aims to be and ho
 - `BUILDING.md`: how to build, test and run it.
 - `docs/user-guide.md`: the user guide.
 - `docs/arm1-and-aes.md`: the design document: what the ARM1 and the AES board are, what is not known and what AESulator does there, the evidence and the sources.
+- `test-pack/`: the test pack: the test programs we ran on a real AES, what the board printed, and what AESulator prints for the same programs.
+- `docs/test-pack.md`: the test pack's guide: how to read the logs and run a disc yourself.
 
 ## Licence
 

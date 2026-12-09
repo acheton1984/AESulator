@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesTube.cpp, runs the ARM against the host's clock, through the Tube
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // AesTube (AesTube.hpp) runs the ARM in step with the BBC. Beebium runs the BBC and, from time to
 // time, calls run_until

@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # aes-paths.template.sh, where things are: copy to aes-paths.sh and fill in
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Copy this file to aes-paths.sh, in the same folder; the scripts read
 # aes-paths.sh themselves.

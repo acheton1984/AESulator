@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // AesOptions.hpp, every switch for the board, with its default
-// version 2.2.0, 2 December 2026.
+// version 2.3.0, 8 December 2026.
 
 // Every switch for the AES board: behaviours the emulator may need to change, each with its
 // default. docs/arm1-and-aes.md, Part 2, explains them. Each field is the switch's name
@@ -35,15 +35,9 @@
 struct AesOptions {
     enum class MachineAbort { Off, Strict };
     enum class MachineCheck { Off, Log, Abort };
-    enum class RamRepeat { AddressLines, FittedSize };
     enum class RamPowerOn { Zero, Random };
-    enum class RamAbsentBank { AllOnes, LastBus, LowRam };
     enum class BootLatch { AnyWrite, RamWritesOnly };
-    enum class Region10Write { Discard, RamRepeat };
-    enum class TubeAddrDecode { LowerHalf, WholeRegion };
-    enum class TubeWidth { LowByte, Undefined };
     enum class TubePrstLevel { Holds, Pulse };
-    enum class RefreshInternal { SixBeforeN, Held };
 
     // What each field decides:
     //   cpu               the core's switches (ArmCore.hpp).
@@ -54,21 +48,14 @@ struct AesOptions {
     //   rom               the path of the 16 KB Executive image, read at start.
     //   access_check      what a suspect access (a ROM write, a Tube word access) does: nothing,
     //                     counted, or counted and aborted (if abort is not off).
-    //   ram_repeat        how RAM repeats through its region: by its address lines, or by size.
     //   ram_power_on      RAM at power-on: zeros, or random from a fixed seed.
-    //   ram_absent_bank   what a read that nothing answers gives: all ones, the last bus value,
-    //                     or, for an unfitted bank, low RAM again.
     //   boot_latch        what clears the boot latch (the ROM read at low addresses after reset):
     //                     any write, or a RAM write only.
-    //   region10_write    a write to region 10, &2000000 up: lost, or to RAM repeated.
-    //   tube_addr_decode  whether the Tube answers in the lower half of its region or all of it.
-    //   tube_width        what a word access to the Tube moves: the low byte, or nothing driven.
     //   tube_prst_level   whether the host's PRST holds the ARM while it lasts, or only restarts
     //                     it when it ends.
     //   time_refresh_period, time_refresh_cost   ticks between refresh requests; ticks a
     //                     refresh costs.
     //   time_rom_wait, time_tube_wait   the waits, in PAL clocks.
-    //   time_refresh_internal   whether a refresh may start under an internal cycle in RAM.
     ArmOptions cpu;
 
     int ram = 4;  // RAM fitted, in MB: 2 or 4.
@@ -79,13 +66,8 @@ struct AesOptions {
     std::string rom;
     MachineCheck access_check = MachineCheck::Off;
 
-    RamRepeat ram_repeat = RamRepeat::AddressLines;
     RamPowerOn ram_power_on = RamPowerOn::Zero;
-    RamAbsentBank ram_absent_bank = RamAbsentBank::AllOnes;
     BootLatch boot_latch = BootLatch::AnyWrite;
-    Region10Write region10_write = Region10Write::Discard;
-    TubeAddrDecode tube_addr_decode = TubeAddrDecode::LowerHalf;
-    TubeWidth tube_width = TubeWidth::LowByte;
     TubePrstLevel tube_prst_level = TubePrstLevel::Holds;
 
     // Ticks between refresh requests: 64 PAL clocks of 3.
@@ -95,9 +77,6 @@ struct AesOptions {
     // The ROM and Tube waits, in PAL clocks.
     int time_rom_wait = 8;
     int time_tube_wait = 2;
-    // A refresh due during an internal cycle in RAM: starts under it, netting 6 ticks before an N
-    // cycle (the real AES, 2 Dec 2026), or is held back to the next point where one may start.
-    RefreshInternal time_refresh_internal = RefreshInternal::SixBeforeN;
 };
 
 // One row per switch, named by its dotted name (time.rom_wait): how to set it from text and read it

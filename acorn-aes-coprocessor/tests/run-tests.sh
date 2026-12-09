@@ -13,7 +13,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # run-tests.sh, builds and runs the plugin's tests
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 # Builds and runs the plugin's tests with clang++ alone. The source is copied
 # one way to the VM's own disk first: the compiler can misread a freshly edited
@@ -45,8 +45,9 @@ clang++ -std=c++20 -O1 -g -Wall -Wextra -fsanitize=bounds -fno-sanitize-recover=
     -I"$beebium/include" -o "$out/tests" \
     "$out"/src/tests/test_*.cpp "$out"/src/*.cpp "$out"/src/beebium/AesTube.cpp "$out"/src/beebium/AesDebug.cpp \
     "$beebium/src/TubeUla.cpp" "$beebium/extension-api/CpuDebugTarget.cpp"
-# The Executive tests read this ROM; every result records which ROM it used (USER).
-if [ -f "$AES_ROM" ]; then shasum "$AES_ROM"; fi
+# The Executive tests read this ROM; every result records which ROM it used (USER), by its SHA-1
+# and never by its path, so a saved run holds no private folder name.
+if [ -f "$AES_ROM" ]; then echo "$(shasum <"$AES_ROM" | cut -c1-40)  \$AES_ROM (path not shown)"; fi
 AES_PLUGIN_DIR="$out/src" "$out/tests"
 # In the shipped folder there are no notes to write the table into.
 if [ -d "$AES_SOURCE/scratch" ]; then python3 "$AES_SOURCE/tools/test-table.py"; fi

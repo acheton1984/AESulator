@@ -1,0 +1,4 @@
+AESTIER4 function keys (after *EXEC KEYS):
+  f0  RUN17    test 17 LDR block crossing
+  f1  RUN18    test 18 undefined trap cost
+  f2  RUN19    test 19 Tube from the ARM

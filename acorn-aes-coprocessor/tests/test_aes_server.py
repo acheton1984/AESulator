@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_aes_server.py, tests the plugin in the built server
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The AES in a real Beebium server, started the way a user starts it.
 
@@ -95,7 +95,7 @@ def test_strict_reaches_the_plugin(setting, shown, not_shown):
     """USER, 4 Nov 2026: abort=strict on Beebium's command line reaches the plugin; the banner alone
     cannot show it. GO 400000, 4 MB: GO reads byte 7 of the target in user mode (SRC, ROM &3F8C;
     Kernel SCLIGO), outside the map, so the data abort report. With abort off, &400000 repeats
-    address 0 (INF, ram.repeat), which branches to RESET1 (SRC, Kernel). Which report GO gives is
+    address 0 (the 4 MB repeat: the real AES, test 4), which branches to RESET1 (SRC, Kernel). Which report GO gives is
     the ROM's: its facts file's go_unmapped_report names the text. key (data abort on 1.01)."""
     shown, not_shown = (fact(fact(key)) if key == "go_unmapped_report" else fact(key) for key in (shown, not_shown))
     with Aes(settings=("ram=4", setting)) as aes:

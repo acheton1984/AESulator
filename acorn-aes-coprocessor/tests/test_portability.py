@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # test_portability.py, tests the path settings and the ship folder
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """The paths file, skipping and the strict setting, the ROM facts as Python reads them,
 and the ship folder. None needs a server. Run with run-server-tests.sh. Says nothing of an AES."""
@@ -161,7 +161,7 @@ def check(folder, *more, **env):
 def test_ship_folder_is_clean_and_matches(tmp_path):
     folder = ship(tmp_path)
     assert (folder / "acorn-aes-coprocessor/ArmCore.cpp").is_file() and (folder / "aes-paths.template.sh").is_file()
-    assert (folder / "docs/user-guide.md").is_file() and sorted(p.name for p in (folder / "docs").iterdir()) == ["arm1-and-aes.md", "user-guide.md"]
+    assert (folder / "docs/user-guide.md").is_file() and sorted(p.name for p in (folder / "docs").iterdir()) == ["arm1-and-aes.md", "test-pack.md", "user-guide.md"]
     assert not (folder / "aes-paths.sh").exists() and not (folder / "notes").exists()
     assert not (folder / "tools/git.sh").exists()
     for script in ("tools/plugin-build.sh", "tools/beebium-build.sh", "acorn-aes-coprocessor/tests/run-tests.sh",

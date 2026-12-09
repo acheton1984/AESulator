@@ -12,7 +12,7 @@
 
 # AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 # aes_host.py, drives a Beebium server with the plugin, for the Python tests
-# version 2.2.0, 2 December 2026.
+# version 2.3.0, 8 December 2026.
 
 """Drives the AES from the BBC's side, in a real Beebium server, for the server tests.
 
@@ -55,8 +55,6 @@ FROZEN = {
     "AESTIER2": ("tests/AESTIER2.ssd", "447bfa4f"),
     "AESTIER3": ("tests/AESTIER3.ssd", "20cfd33f"),
     "AESTIER4": ("tests/AESTIER4.ssd", "446fb8c3"),
-    "AESTIER6": ("tests/AESTIER6.ssd", "e83ef8a3"),
-    "AESTIER7": ("tests/AESTIER7.ssd", "a80839ae"),
     "arm_tak_1": ("own-work/tak/test-discs/arm_tak_1.ssd", "9ba5529f"),
     "arm_tak_2": ("own-work/tak/test-discs/arm_tak_2.ssd", "77d733f2"),
     "arm_lisp_3a": ("own-work/tak/test-discs/arm_lisp_3a.ssd", "135223ac"),
