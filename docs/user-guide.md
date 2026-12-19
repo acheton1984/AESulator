@@ -10,7 +10,7 @@ The aim is cycle accuracy: the ARM1 should run at the AES's speed, cycle by cycl
 
 The BBC BASIC benchmark ClockSp 2.01 scores 35.72 on the plugin, against 35.71 on a real AES and 35.68 (<https://stardot.org.uk/forums/viewtopic.php?p=128579#p128579>) and 35.73 (<https://stardot.org.uk/forums/viewtopic.php?p=147162#p147162>) reported for two others.
 
-Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. Three are settings (below). The rest, in 2.3.1, are changed by editing their default in `acorn-aes-coprocessor/AesOptions.hpp` or `ArmCore.hpp` and rebuilding:
+Where the real hardware's behaviour is not known, AESulator has switches, set when it is built, so the code can be changed as more is learned. Three are settings (below). The rest, in 2.3.2, are changed by editing their default in `acorn-aes-coprocessor/AesOptions.hpp` or `ArmCore.hpp` and rebuilding:
 
 - `cpu.reset_r14`: R14_svc after reset. Default `r15-minus-4`; or `r15`.
 - `ram.power_on`: RAM at power-on. Default `zero`; or `random`.
@@ -68,7 +68,7 @@ On boot, the screen should show the AES banner, `ARM Second Processor 4096K`, an
 
 The AES also boots on Beebium's Master 128, `beebium-master-128`, with MOS 3.20 and with MOS 3.50 (the `master-128-mos-3-50` preset), on the external Tube.
 
-The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.3.1`.
+The version is in the server's own output when it starts, on the AES's line after `Initialising extensions...`, for example `ARM1 (6.67 MHz) coprocessor, AESulator 2.3.2`.
 
 ## The debugger
 

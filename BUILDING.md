@@ -1,6 +1,6 @@
 # Building AESulator
 
-AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.25.3 (commit `b496d33`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.3.1 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
+AESulator is a plugin for Beebium, the BBC Micro emulator. It is built inside a copy of Beebium's source, version v0.25.3 (commit `b496d33`), and is tested with that version only. Beebium has carried its own copy of AESulator since v0.23.0; step 6 puts this package's copy in its place. AESulator 2.3.2 has been built and tested on an Apple silicon Mac (macOS 27.2). Compiling AESulator under Linux hasn't been tested.
 
 ## 1. Get Beebium
 

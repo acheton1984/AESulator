@@ -1,6 +1,6 @@
 # The test pack: the real AES and AESulator, side by side
 
-This pack lets you check AESulator against a real ARM Evaluation System. It holds the test programs we ran on a real AES, what that board printed, and what AESulator 2.3.1 prints for the same programs. This guide says how to read them. You don't need to read code.
+This pack lets you check AESulator against a real ARM Evaluation System. It holds the test programs we ran on a real AES, what that board printed, and what AESulator 2.3.1 prints for the same programs. AESulator 2.3.2 changes only documents, so it prints the same. This guide says how to read them. You don't need to read code.
 
 What the board's results mean for the ARM1 and the AES is in the design document, [The ARM1 and the AES](arm1-and-aes.md). This guide links to it rather than repeating it.
 
@@ -20,16 +20,16 @@ The test sources and `timing-results.md` also cite the project's private notes (
 
 ## Whose runs
 
-We are very grateful to Stardot member ianSmalls, who let us run the first batch of tests on his AES and then ran the follow-up tests himself.
+We are very grateful to Ian Smallshire, who let us run the first batch of tests on his AES and then ran the follow-up tests himself.
 
 That one real AES, with 4 MB of memory and a BBC Master 128 as its host, was tested four times:
 
 | Date | Discs | Run by | Logs in the pack |
 |---|---|---|---|
 | 15 November 2026 | AESTESTS, AESTIER2, AESTIER3, AESTIER4 | AESulator's author | Yes |
-| 2 December 2026 | AESTIER8 | ianSmalls, the board's owner, for us | Yes |
-| 3 December 2026 | AESTIER9 | ianSmalls, for us | Yes |
-| 3 December 2026, the memory card out (2 MB) | AESTIER10 | ianSmalls, for us | Yes |
+| 2 December 2026 | AESTIER8 | Ian Smallshire, the board's owner, for us | Yes |
+| 3 December 2026 | AESTIER9 | Ian Smallshire, for us | Yes |
+| 3 December 2026, the memory card out (2 MB) | AESTIER10 | Ian Smallshire, for us | Yes |
 
 The board's logs from all four runs are in the pack, each beside AESulator's log for the same program. What they mean is in the design document, [Part 3 (b)](arm1-and-aes.md#b-the-real-aes-testing).
 
@@ -95,7 +95,7 @@ The design document uses three plainer labels in its tables, Doc, Board and Reas
 
 Test 15, a snapshot of memory at start-up, is not in the pack: it is a copy of memory that includes the Executive's own code.
 
-### 2 and 3 December 2026, run by ianSmalls
+### 2 and 3 December 2026, run by Ian Smallshire
 
 Every value line is the same as the board's, except the timings the column marks as 1 cs off.
 

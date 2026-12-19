@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_aes_debug.cpp, tests the debugger's registers, memory, steps and resets
-// version 2.3.1, 9 December 2026.
+// version 2.3.2, 19 December 2026.
 
 // AesDebug, Beebium's debugger target, over an AesTube driven as Beebium drives it. Every
 // expected value is read from the core itself, never through the debugger's own table. The

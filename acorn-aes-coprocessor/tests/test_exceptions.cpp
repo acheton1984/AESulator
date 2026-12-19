@@ -12,7 +12,7 @@
 
 // AESulator: the Acorn ARM Evaluation System, a Beebium plugin.
 // test_exceptions.cpp, tests exceptions and interrupts
-// version 2.3.1, 9 December 2026.
+// version 2.3.2, 19 December 2026.
 
 // Exceptions: SWI, undefined, IRQ, FIQ, address exceptions and aborts.
 

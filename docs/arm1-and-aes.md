@@ -285,7 +285,7 @@ Each document is named by its short name from Part 4.
 
 One real AES was tested four times: on 15 November, 2 December and 3 December 2026 (AESTIER9), and a last time, also on 3 December, with its memory card out (AESTIER10, B7). It had 4 MB fitted, apart from that last run, Executive Brazil -.005, and a BBC Master 128 as its host. The ROM was read from the board. Each program is named by its test number.
 
-We are very grateful to Stardot member ianSmalls, who let us run the first batch of tests on his AES and then ran the follow-up tests himself.
+We are very grateful to Ian Smallshire, who let us run the first batch of tests on his AES and then ran the follow-up tests himself.
 
 - **Test 2, timed loops.** MOV, a failed condition, B, LDR, STR and STM loops took SW p.32's times, to a centisecond, with refresh counted. The register-shift loop took 9 ticks, not 6 (B12). LDM of 4, 8 and 12 registers took 3n + 9 ticks (B11). Every loop fits 9 ticks of refresh every 192 (B13).
 - **Test 3, memory timing.** A ROM load loop took 76 cs and a Tube load loop 38 cs, where each would take 25 cs at RAM speed. Both fit the ROM and Tube waits to within half a tick, and the Tube fits no wait for the host's clock (B15). The Tube answered at `&1000000`.
@@ -315,7 +315,7 @@ We are very grateful to Stardot member ianSmalls, who let us run the first batch
 - **Not tested:** the FIQ bank.
 
 **The ClockSp arithmetic.** The three ClockSp 2.01 readings of section 1.7, the real AES's own 35.71 and the forum posts' 35.68 and 35.73, agree to 0.1%, and their mean is 35.707.
-- AESulator 2.2.0 to 2.3.1 score 35.72, 0.04% above the board's own run. Up to 2.1.0 AESulator scored 35.83, 0.34% above.
+- AESulator 2.2.0 to 2.3.2 score 35.72, 0.04% above the board's own run. Up to 2.1.0 AESulator scored 35.83, 0.34% above.
 - Worked back from the printed scores, ClockSp's eight sub-test times add up to 1737 cs on the real AES, 1735 cs on AESulator now, and 1727 cs up to 2.1.0.
 - Six of the eight lines print the board's score exactly. The Integer REPEAT and Trig/Log lines are each 1 cs faster.
 - The score adds rates, so a short sub-test counts for more than a long one. Most of the change from 2.1.0 is the one-register LDM, which BASIC uses to return from its routines.

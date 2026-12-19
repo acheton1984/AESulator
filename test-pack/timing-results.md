@@ -63,6 +63,7 @@ test 29 on AESTIER8, run on 2 Dec only. A minus means the emulator was faster.
 - **Units:** the assembler programs print their time in hexadecimal centiseconds, shown here in decimal.
 - **NorCTAK** prints only its answer. It is timed by the Executive's "Finished after" line (owner, 3 Dec 2026, USER), which this table uses for that row alone. The figures come from a second run of arm_tak_1 on each build, on 3 Dec. The other "Finished after" lines, here and on every disc, are left out: each times the whole command, loading from disc included, beside a time the program prints itself.
 - **Prolog on 1.0.0** did not run. Beebium v0.15.0 cannot write to ADFS floppies (HARDWARE.md, the ADFS note), so Prolog stops with "Cannot open file for heap image". Release 1 ran Prolog from a hard-disc copy instead.
+- **PASTkFP's +9 cs, and *SPOOL:** on Beebium v0.25.4, 2.3.1 timed PASTkFP at 915 cs without *SPOOL, and in `!RT2`, spooled, PASTkFP 1060, NC1Tkfp 2280, NC1Tkdb 1295, as this table (owner, 11 Dec 2026; emulator output). The board, run by its owner without *SPOOL, gave 915 cs too (USER, his photo, 15 Dec 2026): the +9 cs is the host's spool write, not the ARM, as predicted.
 
 **How far each release sits from the board:** on the 20 rows that every release ran (Prolog
 left out), 1.0.0 is on average 6.10% faster than the board, and up to 18% faster (AsTAK1t). 2.0.0
